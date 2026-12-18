@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https:; frame-src 'self'; object-src 'none'; base-uri 'self';">
+    <title>Sigma PhD — User Account &amp; Devices</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Hind Siliguri', 'sans-serif'],
+                        bengali: ['Hind Siliguri', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', 'Hind Siliguri', sans-serif;
+            background-color: #07090d;
+            color: #e2e8f0;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        body.in-iframe {
+            background-color: transparent !important;
+        }
+        body.modal-open-lock {
+            overflow: hidden !important;
+        }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #0d1117; }
+        ::-webkit-scrollbar-thumb { background: #1f293d; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-0 bg-[#07090d] text-slate-100 antialiased" data-page="dashboard">
+    <div id="accounts-module-shell" class="w-full space-y-3 p-1">
+        <!-- Accounts Toggle Button Bar -->
+        <div class="bg-[#131822] border border-slate-800/80 rounded-2xl p-2.5 shadow-xl flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-200 flex items-center space-x-2">
+                <i class="fa-solid fa-user-gear text-emerald-400"></i>
+                <span>User Account &amp; Devices</span>
+            </span>
+            <button type="button" onclick="toggleAccountsSection()" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold px-3 py-1.5 rounded-xl text-xs flex items-center space-x-1.5 transition-all shadow cursor-pointer">
+                <i class="fa-solid fa-chevron-down" id="accountsToggleIcon"></i>
+                <span id="accountsToggleText">Show Accounts</span>
+            </button>
+        </div>
+
+        <!-- Collapsible Accounts & Devices Section -->
+        <div id="accountsSectionContainer" class="hidden space-y-3">
+            <div class="bg-[#131822] border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between shadow-xl">
+                <div class="flex items-center space-x-3">
+                    <div class="relative cursor-pointer" onclick="openAddDeviceModal()" title="Add New Device">
+                        <div class="w-10 h-10 bg-emerald-950/80 border border-emerald-500/40 rounded-xl flex items-center justify-center text-emerald-400 text-lg">
+                            <i class="fa-solid fa-mobile-screen-button"></i>
+                        </div>
+                        <span class="absolute -top-1.5 -right-1.5 bg-emerald-500 text-slate-950 font-black w-5 h-5 rounded-full flex items-center justify-center text-xs shadow-md">+</span>
+                    </div>
+                    <div>
+                        <h2 class="text-xs font-bold text-white flex items-center space-x-1">
+                            <span id="activeDeviceCount">0</span> Device Active
+                            <span class="text-slate-400 font-normal" id="maxDeviceLabel"></span>
+                        </h2>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-1.5">
+                    <div class="text-right">
+                        <span class="text-[10px] text-slate-400 block font-medium">Balance</span>
+                        <span id="walletBalanceText" class="text-emerald-400 font-extrabold text-xs font-mono"></span>
+                    </div>
+                    <button type="button" onclick="openBalanceTransferModal()" class="w-7 h-7 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg flex items-center justify-center text-xs shadow transition-all cursor-pointer" title="Balance Transfer to User">
+                        <i class="fa-solid fa-right-left"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Top Profile Bar with Live Countdown Clock & Validity Plus Button -->
+            <div class="bg-[#131822] border border-slate-800/80 rounded-2xl p-3.5 shadow-xl space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="w-9 h-9 bg-emerald-500/10 border border-emerald-500/30 rounded-full flex items-center justify-center text-emerald-400 font-bold">
+                            <i class="fa-solid fa-user-check text-sm"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xs font-bold text-white">User: <strong id="currentLoggedInUser" class="text-emerald-400"></strong></h3>
+                            <p class="text-[10px] text-slate-400 font-medium mt-0.5" id="validityStatusText"></p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="openEmailChangeModalBtn" onclick="openEmailChangeModal()" class="bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-amber-300 py-1.5 px-2.5 rounded-xl text-xs font-semibold cursor-pointer shadow transition-all flex items-center space-x-1" title="Change Email with OTP">
+                            <i class="fa-solid fa-envelope-circle-check text-xs"></i>
+                            <span>@Email Change</span>
+                        </button>
+
+                        <button type="button" onclick="openUserPassModal()" class="bg-blue-600 hover:bg-blue-500 text-white border-none py-1.5 px-3 rounded-lg text-xs font-semibold cursor-pointer shadow">
+                            ⚙️ Password Change
+                        </button>
+
+                        <button type="button" onclick="handleLogOut()" class="bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-400 font-bold py-1.5 px-2.5 rounded-xl text-xs flex items-center space-x-1 transition-all cursor-pointer">
+                            <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
+                            <span>Log Out</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Validity Countdown Clock Display with Plus Button -->
+                <div class="bg-[#080a0f] border border-amber-500/30 rounded-xl p-2.5 flex items-center justify-around text-center relative">
+                    <div>
+                        <span id="countdownDays" class="text-amber-400 font-extrabold text-base block font-mono">--</span>
+                        <span class="text-[9px] text-slate-400 uppercase tracking-wider font-bold">Days</span>
+                    </div>
+                    <span class="text-slate-600 font-bold text-sm">:</span>
+                    <div>
+                        <span id="countdownHours" class="text-amber-400 font-extrabold text-base block font-mono">--</span>
+                        <span class="text-[9px] text-slate-400 uppercase tracking-wider font-bold">Hours</span>
+                    </div>
+                    <span class="text-slate-600 font-bold text-sm">:</span>
+                    <div>
+                        <span id="countdownMins" class="text-amber-400 font-extrabold text-base block font-mono">--</span>
+                        <span class="text-[9px] text-slate-400 uppercase tracking-wider font-bold">Mins</span>
+                    </div>
+                    <span class="text-slate-600 font-bold text-sm">:</span>
+                    <div>
+                        <span id="countdownSecs" class="text-emerald-400 font-extrabold text-base block font-mono animate-pulse">--</span>
+                        <span class="text-[9px] text-slate-400 uppercase tracking-wider font-bold">Secs</span>
+                    </div>
+                    <button type="button" onclick="openBuyValidityModal()" class="absolute -top-2.5 -right-2.5 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black w-7 h-7 rounded-full flex items-center justify-center text-xs shadow-lg transition-all cursor-pointer" title="Extend Validity">
+                        <i class="fa-solid fa-plus"></i>
+                    </button>
+                </div>
+
+                <!-- Admin Approval Pending Badge near Validity Countdown -->
+                <div id="validityPendingBadge" class="hidden inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-950 text-amber-400 border border-amber-600/50"></div>
+            </div>
+
+            <!-- Referral / Coupon Card -->
+            <div class="bg-[#131822] border border-slate-800/80 rounded-2xl p-3.5 shadow-xl space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-300 font-bold flex items-center space-x-1.5">
+                        <i class="fa-solid fa-link text-emerald-400"></i>
+                        <span>Referral Chain &amp; User Sale</span>
+                    </span>
+                    <span class="bg-indigo-900/40 text-indigo-300 border border-indigo-700/50 px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                        Sub-Users: <strong class="text-emerald-400 font-extrabold text-xs" id="subUserCount">0</strong> active
+                    </span>
+                </div>
+
+                <div class="flex items-center justify-between bg-[#080a0f] border border-slate-700/80 rounded-xl p-2.5">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-slate-400 text-xs">Coupon Code:</span>
+                        <span id="userCouponCode" class="text-amber-400 font-extrabold tracking-widest text-sm bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30"></span>
+                    </div>
+                    <button type="button" onclick="copyCouponCode()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-1.5 px-3 rounded-lg flex items-center space-x-1 transition-all cursor-pointer">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>Copy</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="openBuyLotModal()" class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold py-2.5 px-2 rounded-xl text-xs flex items-center justify-center space-x-1 shadow-lg transition-all cursor-pointer">
+                        <i class="fa-solid fa-boxes-packing text-xs"></i>
+                        <span>Buy New Lot</span>
+                    </button>
+                    <button type="button" onclick="openSellLicenseModal()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 text-white font-bold py-2.5 px-2 rounded-xl text-xs flex items-center justify-center space-x-1 shadow-lg transition-all cursor-pointer">
+                        <i class="fa-solid fa-paper-plane text-xs"></i>
+                        <span>Sell New ID</span>
+                    </button>
+                </div>
+
+                <div class="bg-[#080a0f] border border-slate-800 rounded-xl p-2.5 space-y-2">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="text-slate-300 font-bold flex items-center space-x-1">
+                            <i class="fa-solid fa-layer-group text-amber-400"></i>
+                            <span>My Purchased Lots (In_Stock):</span>
+                        </span>
+                        <span class="text-emerald-400 font-extrabold">Available IDs: <span id="availableLotIdsCount">0</span></span>
+                    </div>
+                    <div id="lotInventorySummaryList" class="space-y-1.5 max-h-28 overflow-y-auto text-[11px]"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= FULL-SCREEN WAIT FOR ADMIN APPROVAL OVERLAY ================= -->
+        <div id="waitForAdminApprovalScreen" class="hidden fixed inset-0 z-[100] bg-[#07090d]/95 backdrop-blur-md flex items-center justify-center p-4">
+            <div class="bg-[#131822] border border-amber-500/40 w-full max-w-md rounded-3xl p-6 shadow-2xl text-center space-y-4">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 text-2xl">
+                    <i class="fa-solid fa-hourglass-half animate-pulse"></i>
+                </div>
+                <h3 class="text-lg font-extrabold text-amber-400">Wait for Admin Approval</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    আপনার পেমেন্ট যাচাইয়ের অপেক্ষায় আছে। অ্যাডমিন ভ্যালিডিটি অনুমোদন না করা পর্যন্ত অ্যাকাউন্ট লক থাকবে।
+                </p>
+                <div id="waitApprovalMetaText" class="bg-[#080a0f] border border-slate-800 rounded-xl p-2.5 text-[11px] font-mono text-amber-300"></div>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
+                    <button type="button" id="screenExtendValidityBtn" onclick="openExtendValidityFromFloatingCard()" class="hidden w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs cursor-pointer transition-all">
+                        Extend Validity
+                    </button>
+                    <button type="button" onclick="handleLogOut()" class="w-full sm:w-auto bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-400 font-bold py-2.5 px-5 rounded-xl text-xs cursor-pointer">
+                        Sign Out / Back to Login
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= ACCOUNT MODALS ================= -->
+        <!-- Email Change & OTP Verification Modal -->
+        <div id="emailChangeModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+            <div class="bg-[#131822] border border-slate-700 w-full max-w-md rounded-3xl p-5 shadow-2xl relative space-y-3.5 text-xs text-slate-200">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <div>
+                        <h3 class="text-sm font-bold text-white flex items-center space-x-1.5">
+                            <i class="fa-solid fa-envelope-circle-check text-amber-400"></i>
+                            <span>Email Change &amp; OTP Verification</span>
+                        </h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">
+                            Current Email: <span id="currentAccountEmailText" class="text-emerald-400 font-mono">N/A</span>
+                        </p>
+                    </div>
+                    <button type="button" onclick="closeModal('emailChangeModal')" class="text-slate-400 hover:text-white cursor-pointer">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-2">
+                    <label for="newEmailInput" class="block text-[11px] font-semibold text-slate-300">নতুন ইমেইল ঠিকানা (New Email)</label>
+                    <div class="flex gap-2">
+                        <input type="email" id="newEmailInput" maxlength="150" placeholder="name@example.com" class="flex-1 bg-[#080a0f] border border-slate-700 rounded-xl py-2 px-3 text-xs text-white focus:outline-none focus:border-emerald-500">
+                        <button type="button" id="sendEmailOtpBtn" onclick="requestEmailChangeOtp()" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold px-3.5 py-2 rounded-xl whitespace-nowrap transition cursor-pointer">
+                            Send OTP
+                        </button>
+                    </div>
+                </div>
+
+                <div id="emailOtpVerifyGroup" class="hidden space-y-2 pt-2 border-t border-slate-800/80">
+                    <label for="emailOtpInput" class="block text-[11px] font-semibold text-slate-300">৬-ডিজিট OTP কোড (6-Digit OTP)</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="emailOtpInput" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="123456" class="flex-1 bg-[#080a0f] border border-slate-700 rounded-xl py-2 px-3 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-indigo-500">
+                        <button type="button" id="verifyEmailOtpBtn" onclick="verifyEmailChangeOtp()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3.5 py-2 rounded-xl whitespace-nowrap transition cursor-pointer">
+                            Verify &amp; Save
+                        </button>
+                    </div>
+                </div>
+
+                <p id="emailOtpStatusText" class="text-[11px] text-slate-400 min-h-[16px]"></p>
+            </div>
+        </div>
+
+        <!-- Buy Validity Modal (Full-Screen on Expiry) -->
+        <div id="buyValidityModal" class="hidden fixed inset-0 z-50 bg-[#07090d] flex items-center justify-center p-3">
+            <div id="buyValidityPanelBox" class="bg-[#131822] border border-slate-700 w-full max-w-md rounded-3xl p-5 shadow-2xl relative space-y-3.5 text-xs transition-all max-h-[94vh] overflow-y-auto">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <h3 class="text-base font-bold text-white">Extend Validity</h3>
+                    <button type="button" id="closeBuyValidityBtn" onclick="closeBuyValidityModal()" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+
+                <div id="validityModalPendingNotice" class="hidden bg-amber-950/60 border border-amber-500/50 rounded-2xl p-3 text-xs text-amber-300 space-y-1">
+                    <div class="font-extrabold text-amber-400">Wait for Admin Approval</div>
+                    <div id="validityModalPendingDetails" class="text-[11px] text-amber-200/90 font-mono"></div>
+                </div>
+
+                <div id="validityControlsContainer" class="space-y-3.5">
+                    <div data-role="step-initial-summary" class="space-y-3.5">
+                        <div class="flex gap-2">
+                            <select id="validityPlanDropdown" class="flex-1 bg-[#080a0f] border border-slate-700 rounded-xl py-2 px-3 text-white focus:outline-none focus:border-emerald-500"></select>
+                            <button type="button" onclick="addValidityToCart()" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold px-4 py-2 rounded-xl transition cursor-pointer">+ Add</button>
+                        </div>
+
+                        <div id="validityCartItems" class="bg-[#080a0f] border border-slate-800 rounded-xl p-2.5 space-y-1.5 max-h-36 overflow-y-auto"></div>
+
+                        <div class="bg-[#080a0f] border border-slate-800 rounded-xl p-3 space-y-1.5">
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Total Validity:</span>
+                                <span id="validityTotalDaysText" class="font-mono text-amber-400"></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Base Total:</span>
+                                <span id="validityBasePriceText" class="font-mono"></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Discount:</span>
+                                <span id="validityDiscountText" class="font-mono text-emerald-400"></span>
+                            </div>
+                            <div class="flex justify-between border-t border-slate-800 pt-1.5 font-semibold">
+                                <span class="text-slate-300">Subtotal:</span>
+                                <span id="validitySubtotalText" class="font-mono text-white"></span>
+                            </div>
+                            <div class="flex justify-between text-amber-300">
+                                <span>Wallet Deduction:</span>
+                                <span id="validityWalletDeductText" class="font-mono"></span>
+                            </div>
+                            <div class="flex justify-between text-sky-300">
+                                <span>VAT:</span>
+                                <span id="validityVatText" class="font-mono"></span>
+                            </div>
+                            <div class="flex justify-between border-t border-slate-800 pt-1.5 text-sm font-extrabold text-emerald-400">
+                                <span>Grand Total Payable:</span>
+                                <span id="validityPayableText" class="font-mono"></span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between bg-[#080a0f] border border-slate-800 rounded-xl px-3 py-2">
+                            <label class="flex items-center space-x-2 text-slate-300 cursor-pointer">
+                                <input type="checkbox" id="useCouponWalletCheckbox" onchange="refreshValiditySummaryDisplay(validityCart)" class="rounded border-slate-600 bg-slate-800 text-emerald-500">
+                                <span>Use Wallet Balance</span>
+                            </label>
+                            <span class="text-emerald-400 font-mono font-bold">Balance: <span id="validityWalletBalanceText"></span></span>
+                        </div>
+                    </div>
+
+                    <div data-payment-flow-slot="validity"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Buy New Lot Modal -->
+        <div id="buyLotModal" class="hidden fixed inset-0 z-50 bg-[#07090d] flex items-center justify-center p-3">
+            <div class="bg-[#131822] border border-slate-700 w-full max-w-sm rounded-3xl p-5 shadow-2xl relative space-y-3 max-h-[94vh] overflow-y-auto">
+                <button type="button" onclick="closeBuyLotModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <h3 class="text-base font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-boxes-packing text-amber-400"></i>
+                    <span>Buy New Lot</span>
+                </h3>
+
+                <div data-role="step-initial-summary" class="space-y-3">
+                    <div class="bg-[#080a0f] border border-slate-800 rounded-2xl p-3 space-y-2 text-xs">
+                        <div class="flex justify-between items-center border-b border-slate-800 pb-1.5">
+                            <span class="text-slate-400">Lot Number:</span>
+                            <span id="generatedLotNumber" class="text-amber-400 font-mono font-extrabold"></span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400">Select Quantity:</span>
+                            <select id="lotQuantitySelect" onchange="calculateLotPrice()" class="bg-[#131822] border border-slate-700 rounded-lg px-2 py-1 text-emerald-400 font-bold"></select>
+                        </div>
+                        <div class="flex justify-between items-center text-slate-300">
+                            <span>Sub Total:</span>
+                            <span id="lotSubTotalText" class="font-mono"></span>
+                        </div>
+                        <div class="flex justify-between items-center text-emerald-400">
+                            <span>Discount:</span>
+                            <span id="lotDiscountText" class="font-mono"></span>
+                        </div>
+                        <div class="flex justify-between items-center border-t border-slate-800 pt-1.5 font-semibold text-white">
+                            <span>Subtotal:</span>
+                            <span id="lotSubtotalAfterDiscText" class="font-mono"></span>
+                        </div>
+                        <div class="flex justify-between items-center text-amber-300">
+                            <span>Wallet Deduction:</span>
+                            <span id="lotWalletDeductText" class="font-mono"></span>
+                        </div>
+                        <div class="flex justify-between items-center text-sky-300">
+                            <span>VAT:</span>
+                            <span id="lotVatText" class="font-mono"></span>
+                        </div>
+                        <div class="flex justify-between items-center border-t border-slate-800 pt-1.5 text-sm font-extrabold text-emerald-400">
+                            <span>Net Payable:</span>
+                            <span id="lotNetTotalText" class="font-mono"></span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between bg-[#080a0f] border border-slate-800 rounded-xl px-3 py-2 text-xs">
+                        <label class="flex items-center space-x-2 text-slate-300 cursor-pointer">
+                            <input type="checkbox" id="useLotWalletCheckbox" onchange="calculateLotPrice()" class="rounded border-slate-600 bg-slate-800 text-emerald-500">
+                            <span>Use Wallet Balance</span>
+                        </label>
+                        <span class="text-emerald-400 font-mono font-bold">Balance: <span id="lotWalletBalanceText"></span></span>
+                    </div>
+                </div>
+
+                <div data-payment-flow-slot="lot"></div>
+            </div>
+        </div>
+
+        <!-- Sell ID Modal -->
+        <div id="sellLicenseModal" class="hidden fixed inset-0 z-50 bg-[#07090d] flex items-center justify-center p-3">
+            <div class="bg-[#131822] border border-slate-700 w-full max-w-sm rounded-3xl p-5 shadow-2xl relative space-y-3 text-xs">
+                <button type="button" onclick="closeSellLicenseModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <h3 class="text-base font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-paper-plane text-emerald-400"></i>
+                    <span>Sell New ID (From Lot)</span>
+                </h3>
+
+                <div id="sellBonusInfoBox" class="bg-[#080a0f] border border-emerald-500/30 p-2.5 rounded-xl text-[11px] text-slate-300 space-y-1"></div>
+
+                <form onsubmit="handleSellNewIdSubmit(event)" class="space-y-2.5 text-xs">
+                    <div>
+                        <label class="block text-slate-400 mb-1">Select Lot ID to Sell</label>
+                        <select id="sellLotIdSelect" class="w-full bg-[#080a0f] border border-slate-700 rounded-xl py-2 px-3 text-emerald-400 font-bold"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="lotPassword">Lot Password</label>
+                        <input type="text" id="lotPassword" class="w-full bg-[#080a0f] border border-slate-700 rounded-xl py-2 px-3 text-emerald-400 font-bold" readonly>
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1">Coupon Code (Auto)</label>
+                        <input type="text" id="sellCouponCodeInput" readonly class="w-full bg-[#080a0f] border border-slate-700 rounded-xl py-2 px-3 text-amber-400 font-bold font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1">Buyer Name</label>
+                        <input type="text" id="sellBuyerName" maxlength="100" required class="w-full bg-[#080a0f] border border-slate-700 rounded-xl py-2 px-3 text-slate-200">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1">Buyer Mobile Number</label>
+                        <input type="tel" id="sellBuyerMobile" maxlength="20" pattern="[0-9+\-\s]{7,20}" required class="w-full bg-[#080a0f] border border-slate-700 rounded-xl py-2 px-3 text-slate-200">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1">Buyer Email Address</label>
+                        <input type="email" id="sellBuyerEmail" maxlength="120" required class="w-full bg-[#080a0f] border border-slate-700 rounded-xl py-2 px-3 text-slate-200">
+                    </div>
+                    <button type="submit" id="sellIdSubmitBtn" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-extrabold py-3 rounded-xl text-xs shadow-lg mt-1 cursor-pointer">Submit &amp; Sell ID</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Balance Transfer Modal -->
+        <div id="balanceTransferModal" class="hidden fixed inset-0 z-50 bg-[#07090d] flex items-center justify-center p-3">
+            <div class="bg-[#131822] border border-slate-700 w-full max-w-sm rounded-3xl p-6 shadow-2xl relative space-y-4">
+                <button type="button" onclick="closeBalanceTransferModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <h3 class="text-lg font-bold text-white">Balance Transfer</h3>
+                <form onsubmit="handleBalanceTransferSubmit(event)" class="space-y-3 text-xs">
+                    <input type="text" id="transferRecipientId" maxlength="64" pattern="[A-Za-z0-9_@.-]+" required class="w-full bg-[#080a0f] border border-slate-700 rounded-xl py-2.5 px-3 text-emerald-400">
+                    <input type="number" id="transferAmount" min="1" max="10000000" step="0.01" required class="w-full bg-[#080a0f] border border-slate-700 rounded-xl py-2.5 px-3 text-amber-400">
+                    <button type="submit" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl text-xs cursor-pointer">Transfer</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Add Device Modal -->
+        <div id="addDeviceModal" class="hidden fixed inset-0 z-50 bg-[#07090d] flex items-center justify-center p-3">
+            <div class="bg-[#131822] border border-slate-700 w-full max-w-sm rounded-3xl p-6 shadow-2xl relative space-y-4">
+                <button type="button" onclick="closeAddDeviceModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <h3 class="text-lg font-bold text-white">Add Device</h3>
+                <form onsubmit="handleAddDeviceSubmit(event)" class="space-y-3 text-xs">
+                    <input type="text" id="deviceNameInput" maxlength="80" required class="w-full bg-[#080a0f] border border-slate-700 rounded-xl py-2.5 px-3 text-slate-200">
+                    <button type="submit" class="w-full bg-emerald-600 text-slate-950 font-bold py-3 rounded-xl cursor-pointer">Add Device</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- User & Password Change Modal -->
+        <div id="userPassModal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #07090d; z-index: 9999; justify-content: center; align-items: center;">
+            <div style="background: #1e293b; border: 1px solid #334155; border-radius: 12px; width: 90%; max-width: 420px; padding: 24px; color: #f8fafc; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; border-bottom: 1px solid #334155; padding-bottom: 10px;">
+                    <h3 style="margin: 0; font-size: 18px; color: #38bdf8;">Account &amp; Password</h3>
+                    <span onclick="closeUserPassModal()" style="cursor: pointer; font-size: 20px; color: #94a3b8;">&times;</span>
+                </div>
+
+                <div style="background: #0f172a; padding: 10px 12px; border-radius: 8px; margin-bottom: 15px; font-size: 13px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: #94a3b8;">Account Email:</span>
+                        <span id="modalAutoEmail" style="color: #fbbf24; font-weight: 500;"></span>
+                    </div>
+                    <div style="font-size: 11px; color: #64748b; margin-top: 6px; text-align: right;">
+                        * পরিবর্তনের কনফার্মেশন নোটিফিকেশন এই ইমেইলে পাঠানো হবে।
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <div>
+                        <label style="font-size: 12px; color: #cbd5e1; display: block; margin-bottom: 4px;">নতুন ইউজারনেম (New Username)</label>
+                        <input type="text" id="newUsernameInput" maxlength="64" pattern="[A-Za-z0-9_@.-]+" autocomplete="off" style="width: 100%; padding: 9px 12px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label style="font-size: 12px; color: #cbd5e1; display: block; margin-bottom: 4px;">পুরাতন পাসওয়ার্ড (Old Password) *</label>
+                        <input type="password" id="oldPasswordInput" minlength="4" maxlength="128" autocomplete="current-password" required style="width: 100%; padding: 9px 12px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label style="font-size: 12px; color: #cbd5e1; display: block; margin-bottom: 4px;">নতুন পাসওয়ার্ড (New Password) *</label>
+                        <input type="password" id="newPasswordInput" minlength="4" maxlength="128" autocomplete="new-password" required style="width: 100%; padding: 9px 12px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box;">
+                    </div>
+
+                    <div>
+                        <label style="font-size: 12px; color: #cbd5e1; display: block; margin-bottom: 4px;">পুনরায় নতুন পাসওয়ার্ড (Confirm New Password) *</label>
+                        <input type="password" id="confirmPasswordInput" minlength="4" maxlength="128" autocomplete="new-password" required style="width: 100%; padding: 9px 12px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box;">
+                    </div>
+                </div>
+
+                <button type="button" id="btnAcceptLoginAgain" onclick="submitUserPasswordChange()" style="width: 100%; margin-top: 20px; padding: 11px; background: #10b981; color: white; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; font-size: 14px;">
+                    Accept &amp; Login Again
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function initAccountsChildBridge() {
+            const CHANNEL = 'SIGMAPHD_DASHBOARD_BRIDGE';
+            const TRUSTED_ORIGIN = window.location.origin;
+            const isEmbedded = window.self !== window.top;
+
+            if (isEmbedded) {
+                document.body.classList.add('in-iframe');
+            }
+
+            function setParentBottomChromeHidden(hidden) {
+                if (!isEmbedded) return;
+                try {
+                    window.parent.postMessage({
+                        channel: CHANNEL,
+                        type: 'MODAL_VISIBILITY',
+                        hidden: Boolean(hidden)
+                    }, TRUSTED_ORIGIN);
+                } catch (_) {}
+
+                try {
+                    if (window.top && window.top !== window && window.top.location.origin === TRUSTED_ORIGIN) {
+                        const topDoc = window.top.document;
+                        const candidates = topDoc.querySelectorAll(
+                            'footer, nav, [id*="bottom"], [class*="bottom-nav"], [class*="tab-bar"]'
+                        );
+                        candidates.forEach((el) => {
+                            if (el && el.textContent && (el.textContent.includes('Dashboard') || el.textContent.includes('My Chat'))) {
+                                el.style.display = hidden ? 'none' : '';
+                            }
+                        });
+                    }
+                } catch (_) {}
+            }
+
+            window.setModalIsolationState = function (isOpen) {
+                document.body.classList.toggle('modal-open-lock', Boolean(isOpen));
+                setParentBottomChromeHidden(Boolean(isOpen));
+            };
+
+            function applyWalletBalanceUI(rawBal) {
+                if (rawBal === undefined || rawBal === null || rawBal === '') return;
+                const num = Number(rawBal);
+                if (!Number.isFinite(num)) return;
+                if (typeof window.currentWalletBalance !== 'undefined') {
+                    window.currentWalletBalance = num;
+                }
+                const formatted = '৳ ' + num.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+                const el = document.getElementById('walletBalanceText');
+                if (el) el.textContent = formatted;
+            }
+
+            if (typeof window.setDatabaseCouponCode !== 'function') {
+                window.setDatabaseCouponCode = function (code) {
+                    const clean = String(code || '').trim();
+                    if (!clean) return;
+                    if (typeof window.syncFixedCouponUI === 'function') {
+                        window.syncFixedCouponUI(clean);
+                    } else {
+                        const badge = document.getElementById('userCouponCode');
+                        if (badge) badge.textContent = clean;
+                        const sellInput = document.getElementById('sellCouponCodeInput');
+                        if (sellInput) sellInput.value = clean;
+                    }
+                };
+            }
+
+            const baseLogOut = window.handleLogOut;
+            window.handleLogOut = function () {
+                setParentBottomChromeHidden(false);
+                if (typeof baseLogOut === 'function') {
+                    baseLogOut();
+                } else {
+                    try {
+                        localStorage.removeItem('sigma_session_token');
+                        localStorage.removeItem('sigma_renewal_token');
+                        localStorage.removeItem('composite_user_id');
+                        sessionStorage.clear();
+                    } catch (_) {}
+                }
+
+                if (isEmbedded && window.parent) {
+                    try {
+                        window.parent.postMessage({
+                            channel: CHANNEL,
+                            type: 'LOGOUT'
+                        }, TRUSTED_ORIGIN);
+                    } catch (_) {}
+
+                    try {
+                        if (window.top && window.top !== window && window.top.location.origin === TRUSTED_ORIGIN) {
+                            window.top.document.getElementById('page2')?.classList.add('hidden');
+                            window.top.document.getElementById('page1')?.classList.remove('hidden');
+                        }
+                    } catch (_) {}
+                }
+            };
+
+            function emitHeightToParent() {
+                if (!isEmbedded || !window.parent) return;
+                const shell = document.getElementById('accounts-module-shell');
+                const height = shell ? shell.scrollHeight + 16 : document.documentElement.scrollHeight;
+                window.parent.postMessage({
+                    channel: CHANNEL,
+                    type: 'FRAME_HEIGHT',
+                    height
+                }, TRUSTED_ORIGIN);
+            }
+
+            window.notifyParentFrameHeight = emitHeightToParent;
+
+            window.addEventListener('message', (event) => {
+                if (!event.origin || event.origin !== TRUSTED_ORIGIN) return;
+                if (isEmbedded && event.source !== window.parent) return;
+                const data = event.data;
+                if (!data || data.channel !== CHANNEL) return;
+
+                if (data.type === 'SET_USER_SCOPE') {
+                    const nextId = String(data.payload?.composite_user_id || data.compositeUserId || '').trim();
+                    const nextUser = String(data.payload?.user_name || '').trim();
+                    const nextCoupon = String(data.payload?.coupon_code || '').trim();
+                    const nextBal = data.payload?.wallet_balance ?? data.wallet_balance;
+
+                    if (nextUser && document.getElementById('currentLoggedInUser')) {
+                        document.getElementById('currentLoggedInUser').textContent = nextUser;
+                    }
+                    if (nextCoupon && typeof window.setDatabaseCouponCode === 'function') {
+                        window.setDatabaseCouponCode(nextCoupon);
+                    }
+                    applyWalletBalanceUI(nextBal);
+
+                    if (nextId && typeof window.syncCompositeIdToIframe === 'function') {
+                        window.syncCompositeIdToIframe(nextId);
+                    }
+                    if (typeof window.loadAllDatabaseRecords === 'function') {
+                        window.loadAllDatabaseRecords();
+                    }
+                    emitHeightToParent();
+                } else if (data.type === 'REQUEST_HEIGHT') {
+                    emitHeightToParent();
+                }
+            });
+
+            window.addEventListener('load', () => {
+                if (isEmbedded && window.parent) {
+                    window.parent.postMessage({ channel: CHANNEL, type: 'REQUEST_USER_SCOPE' }, TRUSTED_ORIGIN);
+                }
+                emitHeightToParent();
+            });
+
+            if (typeof ResizeObserver !== 'undefined') {
+                const shell = document.getElementById('accounts-module-shell');
+                if (shell) new ResizeObserver(() => emitHeightToParent()).observe(shell);
+            }
+        })();
+    </script>
+
+    <!-- Fresh mobile-banking-sms-modal.js modal -->
+    <script>
+        (function (global) {
+            const MODAL_ID = 'sigmaphd-mfs-sms-modal';
+            const STYLE_ID = 'sigmaphd-mfs-sms-style';
+            const DEFAULT_SUBMIT_ENDPOINT = '/api/submit-payment-sms';
+
+            function ensureStyles() {
+                if (document.getElementById(STYLE_ID)) return;
+                const style = document.createElement('style');
+                style.id = STYLE_ID;
+                style.textContent = `
+                    #${MODAL_ID} {
+                        position: fixed; inset: 0; z-index: 99999;
+                        display: none; align-items: center; justify-content: center;
+                        background: rgba(15, 23, 42, 0.65); padding: 16px; font-family: system-ui, sans-serif;
+                    }
+                    #${MODAL_ID}.open { display: flex; }
+                    #${MODAL_ID} .mfs-box {
+                        width: 100%; max-width: 440px; background: #fff; border-radius: 14px;
+                        box-shadow: 0 20px 50px rgba(0,0,0,0.28); overflow: hidden; color: #0f172a;
+                    }
+                    #${MODAL_ID} .mfs-head {
+                        display: flex; align-items: center; justify-content: space-between;
+                        padding: 14px 18px; background: #0f172a; color: #fff; font-weight: 600;
+                    }
+                    #${MODAL_ID} .mfs-close {
+                        background: transparent; border: none; color: #fff; font-size: 20px; cursor: pointer;
+                    }
+                    #${MODAL_ID} .mfs-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+                    #${MODAL_ID} .mfs-net {
+                        background: #ecfdf5; border: 1px solid #10b981; border-radius: 10px;
+                        padding: 12px 14px; display: flex; justify-content: space-between; align-items: center;
+                    }
+                    #${MODAL_ID} .mfs-net-label { font-size: 13px; color: #065f46; font-weight: 600; }
+                    #${MODAL_ID} .mfs-net-val { font-size: 20px; font-weight: 700; color: #047857; }
+                    #${MODAL_ID} label { font-size: 12px; font-weight: 600; color: #334155; display: block; margin-bottom: 4px; }
+                    #${MODAL_ID} input, #${MODAL_ID} select, #${MODAL_ID} textarea {
+                        width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #cbd5e1;
+                        border-radius: 8px; font-size: 14px; color: #0f172a; background: #fff;
+                    }
+                    #${MODAL_ID} .mfs-submit {
+                        width: 100%; padding: 11px; border: none; border-radius: 9px;
+                        background: #059669; color: #fff; font-weight: 600; font-size: 15px; cursor: pointer;
+                    }
+                    #${MODAL_ID} .mfs-submit:disabled { opacity: 0.65; cursor: not-allowed; }
+                    #${MODAL_ID} .mfs-err { color: #b91c1c; font-size: 12px; min-height: 16px; }
+                `;
+                document.head.appendChild(style);
+            }
+
+            let activeConfig = null;
+
+            function setIsolation(isOpen) {
+                if (typeof global.setModalIsolationState === 'function') {
+                    try {
+                        global.setModalIsolationState(Boolean(isOpen));
+                    } catch (_) {}
+                }
+            }
+
+            function ensureModal() {
+                ensureStyles();
+                let el = document.getElementById(MODAL_ID);
+                if (el) return el;
+
+                el = document.createElement('div');
+                el.id = MODAL_ID;
+                el.innerHTML = `
+                    <div class="mfs-box" role="dialog" aria-modal="true">
+                        <div class="mfs-head">
+                            <span>Payment by Mobile Banking</span>
+                            <button type="button" class="mfs-close" aria-label="Close">&times;</button>
+                        </div>
+                        <form class="mfs-body" id="sigmaphd-mfs-form">
+                            <div class="mfs-net">
+                                <span class="mfs-net-label">Net Payable</span>
+                                <span class="mfs-net-val" id="sigmaphd-mfs-net">৳0.00</span>
+                            </div>
+                            <div>
+                                <label for="sigmaphd-mfs-provider">Mobile Banking Channel</label>
+                                <select id="sigmaphd-mfs-provider" required>
+                                    <option value="bKash">bKash</option>
+                                    <option value="Nagad">Nagad</option>
+                                    <option value="Rocket">Rocket</option>
+                                    <option value="Upay">Upay</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="sigmaphd-mfs-sender">Sender Mobile Number</label>
+                                <input id="sigmaphd-mfs-sender" type="tel" placeholder="01XXXXXXXXX" required />
+                            </div>
+                            <div>
+                                <label for="sigmaphd-mfs-trx">Transaction ID (TrxID)</label>
+                                <input id="sigmaphd-mfs-trx" type="text" placeholder="e.g. 9ABC12XY" required />
+                            </div>
+                            <div>
+                                <label for="sigmaphd-mfs-sms">SMS Text (Optional)</label>
+                                <textarea id="sigmaphd-mfs-sms" rows="2" placeholder="Paste mobile banking SMS"></textarea>
+                            </div>
+                            <div class="mfs-err" id="sigmaphd-mfs-err"></div>
+                            <button type="submit" class="mfs-submit">Submit Mobile Banking SMS</button>
+                        </form>
+                    </div>
+                `;
+                document.body.appendChild(el);
+
+                const close = () => {
+                    el.classList.remove('open');
+                    activeConfig = null;
+                    setIsolation(false);
+                };
+
+                el.querySelector('.mfs-close').addEventListener('click', close);
+                el.addEventListener('click', (e) => {
+                    if (e.target === el) close();
+                });
+
+                el.querySelector('#sigmaphd-mfs-form').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (!activeConfig) return;
+
+                    const errEl = document.getElementById('sigmaphd-mfs-err');
+                    const submitBtn = el.querySelector('.mfs-submit');
+                    errEl.textContent = '';
+
+                    const mfsChannel = document.getElementById('sigmaphd-mfs-provider').value;
+                    const senderMobile = document.getElementById('sigmaphd-mfs-sender').value.trim();
+                    const trxId = document.getElementById('sigmaphd-mfs-trx').value.trim().toUpperCase();
+                    const smsText = document.getElementById('sigmaphd-mfs-sms').value.trim();
+
+                    if (!senderMobile || !trxId) {
+                        errEl.textContent = 'Sender mobile এবং TrxID দিন।';
+                        return;
+                    }
+
+                    const payload = {
+                        context_type: activeConfig.contextType,
+                        net_payable: activeConfig.netPayable,
+                        payment_method: 'Payment by Mobile Banking',
+                        mfs_channel: mfsChannel,
+                        sender_mobile: senderMobile,
+                        trx_id: trxId,
+                        sms_text: smsText,
+                        meta: activeConfig.meta || {}
+                    };
+
+                    submitBtn.disabled = true;
+                    try {
+                        if (typeof activeConfig.onSubmit === 'function') {
+                            await activeConfig.onSubmit(payload);
+                        } else {
+                            const res = await fetch(DEFAULT_SUBMIT_ENDPOINT, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(payload)
+                            });
+                            if (!res.ok) {
+                                const errData = await res.json().catch(() => ({}));
+                                throw new Error(errData.error || `HTTP ${res.status}`);
+                            }
+                        }
+                        close();
+                    } catch (err) {
+                        errEl.textContent = err?.message || 'সাবমিট করা যায়নি।';
+                    } finally {
+                        submitBtn.disabled = false;
+                    }
+                });
+
+                return el;
+            }
+
+            global.SigmaMobileBankingModal = {
+                open({ contextType, netPayable, senderMobile = '', meta = {}, onSubmit }) {
+                    const modal = ensureModal();
+                    const amount = Number(netPayable || 0);
+                    activeConfig = { contextType, netPayable: amount, meta, onSubmit };
+
+                    document.getElementById('sigmaphd-mfs-net').textContent = `৳${amount.toFixed(2)}`;
+                    const senderInput = document.getElementById('sigmaphd-mfs-sender');
+                    if (senderInput && senderMobile) {
+                        senderInput.value = String(senderMobile).trim();
+                    }
+                    document.getElementById('sigmaphd-mfs-trx').value = '';
+                    document.getElementById('sigmaphd-mfs-sms').value = '';
+                    document.getElementById('sigmaphd-mfs-err').textContent = '';
+
+                    setIsolation(true);
+                    modal.classList.add('open');
+                },
+                close() {
+                    const el = document.getElementById(MODAL_ID);
+                    if (el) el.classList.remove('open');
+                    activeConfig = null;
+                    setIsolation(false);
+                }
+            };
+        })(window);
+    </script>
+
+    <!-- Link payment flow slots & modal isolation with SigmaMobileBankingModal -->
+    <script>
+        (function linkSigmaMobileBankingBridge() {
+            const modalIds = [
+                'buyValidityModal',
+                'buyLotModal',
+                'sellLicenseModal',
+                'balanceTransferModal',
+                'addDeviceModal',
+                'emailChangeModal',
+                'waitForAdminApprovalScreen'
+            ];
+
+            function syncModalChromeIsolation() {
+                const mfsOpen = Boolean(document.getElementById('sigmaphd-mfs-sms-modal')?.classList.contains('open'));
+                const anyModalVisible = modalIds.some((id) => {
+                    const el = document.getElementById(id);
+                    return el && !el.classList.contains('hidden');
+                });
+                const passModal = document.getElementById('userPassModal');
+                const passVisible = passModal && passModal.style.display && passModal.style.display !== 'none';
+                if (typeof window.setModalIsolationState === 'function') {
+                    window.setModalIsolationState(Boolean(mfsOpen || anyModalVisible || passVisible));
+                }
+            }
+
+            if (typeof MutationObserver !== 'undefined') {
+                const obs = new MutationObserver(() => syncModalChromeIsolation());
+                modalIds.forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) obs.observe(el, { attributes: true, attributeFilter: ['class'] });
+                });
+                const passModal = document.getElementById('userPassModal');
+                if (passModal) obs.observe(passModal, { attributes: true, attributeFilter: ['style'] });
+            }
+
+            function parseAmountText(id) {
+                const raw = document.getElementById(id)?.textContent || '0';
+                const num = Number(raw.replace(/[^0-9.]/g, ''));
+                return Number.isFinite(num) ? num : 0;
+            }
+
+            window.openSigmaMfsForContext = function (contextType = 'validity', customSubmit = null) {
+                const isLot = contextType === 'lot';
+                const netPayable = isLot
+                    ? parseAmountText('lotNetTotalText')
+                    : parseAmountText('validityPayableText');
+
+                const senderMobile =
+                    document.getElementById('currentLoggedInUser')?.textContent?.trim() ||
+                    localStorage.getItem('user_mobile') ||
+                    '';
+
+                const meta = isLot
+                    ? { lot_number: document.getElementById('generatedLotNumber')?.textContent?.trim() || '' }
+                    : { total_days: document.getElementById('validityTotalDaysText')?.textContent?.trim() || '' };
+
+                window.SigmaMobileBankingModal.open({
+                    contextType: isLot ? 'lot' : 'validity',
+                    netPayable,
+                    senderMobile,
+                    meta,
+                    onSubmit: customSubmit
+                });
+            };
+
+            document.querySelectorAll('[data-payment-flow-slot]').forEach((slot) => {
+                const ctx = slot.getAttribute('data-payment-flow-slot') === 'lot' ? 'lot' : 'validity';
+                slot.innerHTML = `
+                    <button type="button" onclick="openSigmaMfsForContext('${ctx}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-extrabold py-2.5 rounded-xl text-xs shadow-lg transition cursor-pointer flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-mobile-screen-button"></i>
+                        <span>Payment by Mobile Banking</span>
+                    </button>
+                `;
+            });
+        })();
+    </script>
+    <script src="script.js"></script>
+</body>
+</html>
