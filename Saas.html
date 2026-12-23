@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sigma PhD — Multi-Tenant SaaS Control Boot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b1220;
+      color: #e5e7eb;
+    }
+    code, pre, textarea, .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    textarea::-webkit-scrollbar, pre::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    textarea::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0b1220] text-slate-100 antialiased">
+  <!-- Top Brand Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+      <a href="#home" data-open-modal="home" class="flex items-center gap-3 group">
+        <div class="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-teal-500 to-indigo-600 p-[1px] shadow-lg shadow-emerald-500/20">
+          <div class="flex h-full w-full items-center justify-center rounded-[11px] bg-slate-950 text-transparent bg-clip-text bg-gradient-to-tr from-emerald-300 via-cyan-200 to-indigo-300 font-extrabold text-lg tracking-tight">
+            Σ
+          </div>
+        </div>
+        <span class="text-base font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-emerald-100 to-emerald-300">
+          Sigma PhD
+        </span>
+      </a>
+
+      <!-- Right-side Hamburger Only -->
+      <nav id="publicNav" class="relative flex items-center gap-2">
+        <button
+          id="navMenuBtn"
+          type="button"
+          aria-label="Open menu"
+          aria-expanded="false"
+          class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700/90 bg-slate-900/90 text-slate-100 hover:border-emerald-500/50 hover:bg-slate-800 hover:text-emerald-300 transition shadow-md"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" />
+          </svg>
+        </button>
+
+        <div
+          id="navDropdown"
+          class="hidden absolute right-0 top-12 z-40 w-56 rounded-2xl border border-slate-800 bg-slate-950/95 p-2 shadow-2xl backdrop-blur"
+        >
+          <button type="button" data-modal-trigger="missionModal" class="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-medium text-slate-200 hover:bg-slate-800/90 hover:text-emerald-300 transition">
+            <span>Mission &amp; Vision</span>
+            <span class="text-slate-500">↗</span>
+          </button>
+          <button type="button" data-modal-trigger="productsModal" class="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-medium text-slate-200 hover:bg-slate-800/90 hover:text-emerald-300 transition">
+            <span>Products</span>
+            <span class="text-slate-500">↗</span>
+          </button>
+          <button type="button" data-modal-trigger="contactModal" class="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-medium text-slate-200 hover:bg-slate-800/90 hover:text-emerald-300 transition">
+            <span>Contact</span>
+            <span class="text-slate-500">↗</span>
+          </button>
+          <div class="my-1.5 border-t border-slate-800"></div>
+          <button type="button" data-modal-trigger="loginModal" class="flex w-full items-center justify-between rounded-xl bg-emerald-500/15 px-3.5 py-2.5 text-left text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 transition">
+            <span>SaaS Login</span>
+            <span>→</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Active Session Badge -->
+      <div id="sessionBadge" class="hidden items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs">
+        <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+        <span id="sessionEmail" class="text-slate-200 font-medium"></span>
+        <span id="sessionMode" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400"></span>
+        <button id="logoutBtn" type="button" class="ml-1 rounded px-2 py-0.5 text-slate-300 hover:bg-slate-800 hover:text-white transition">
+          Lock
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <!-- Toast / Status Banner -->
+    <div id="toastBanner" class="mb-5 hidden rounded-xl border px-4 py-3 text-sm flex items-center justify-between gap-3">
+      <span id="toastText"></span>
+      <button id="toastClose" type="button" class="text-xs opacity-75 hover:opacity-100">×</button>
+    </div>
+
+    <!-- 0) GORGEOUS SINGLE FRONT PAGE (HIDDEN AFTER LOGIN) -->
+    <div id="landingFrontPage">
+      <section id="home" class="relative overflow-hidden rounded-3xl border border-slate-800/90 bg-gradient-to-br from-slate-900 via-[#0d182d] to-emerald-950/40 p-8 sm:p-14 shadow-2xl">
+        <div class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/15 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-24 left-1/3 h-72 w-72 rounded-full bg-indigo-500/15 blur-3xl"></div>
+
+        <div class="relative max-w-3xl space-y-5">
+          <div class="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-medium text-emerald-300">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            <span>Company Goal • Isolated Multi-Company Architecture</span>
+          </div>
+
+          <h1 class="text-3xl font-bold tracking-tight text-white sm:text-5xl leading-tight">
+            Precision software engineered for <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-teal-200 to-indigo-300">modern enterprises.</span>
+          </h1>
+
+          <p class="text-sm leading-relaxed text-slate-300 sm:text-base max-w-2xl">
+            Every company runs inside its own <code class="text-emerald-300">composite_company_id</code> boundary with controlled HTML, <code class="text-sky-300">script.js</code>, and proxy rules. Open the <span class="text-white font-medium">☰</span> menu to explore modals or sign in.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button type="button" data-modal-trigger="loginModal" class="rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 px-6 py-3 text-sm font-semibold text-slate-950 hover:brightness-110 transition shadow-lg shadow-emerald-500/20">
+              SaaS Login
+            </button>
+            <button type="button" data-modal-trigger="productsModal" class="rounded-xl border border-slate-700 bg-slate-900/80 px-5 py-3 text-sm font-medium text-slate-200 hover:bg-slate-800 transition">
+              Products
+            </button>
+            <button type="button" data-modal-trigger="missionModal" class="rounded-xl border border-slate-800 bg-slate-950/60 px-5 py-3 text-sm font-medium text-slate-300 hover:text-white transition">
+              Mission &amp; Vision
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- MISSION & VISION MODAL -->
+    <div id="missionModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm">
+      <div class="w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <h2 class="text-lg font-semibold text-white">Mission &amp; Vision</h2>
+          <button type="button" data-close-modal="missionModal" aria-label="Close" class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 text-lg text-slate-300 hover:bg-slate-800 hover:text-white">×</button>
+        </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Mission</div>
+            <h3 class="text-sm font-semibold text-white">Zero-Friction Tenant Governance</h3>
+            <p class="text-xs leading-relaxed text-slate-300">Deliver modular web applications, tenant-scoped UI/script injection, and auditable proxy routing.</p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Vision</div>
+            <h3 class="text-sm font-semibold text-white">Sovereign Cloud Operations</h3>
+            <p class="text-xs leading-relaxed text-slate-300">Keep core repositories immutable while enabling fast per-company customization through a single master proxy.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUCTS MODAL -->
+    <div id="productsModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm">
+      <div class="w-full max-w-3xl rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <h2 class="text-lg font-semibold text-white">Software Products</h2>
+          <button type="button" data-close-modal="productsModal" aria-label="Close" class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 text-lg text-slate-300 hover:bg-slate-800 hover:text-white">×</button>
+        </div>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div class="flex flex-col justify-between rounded-xl border border-emerald-500/40 bg-slate-950/80 p-4 ring-1 ring-emerald-500/20">
+            <div class="space-y-2">
+              <span class="inline-block rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">Featured</span>
+              <h3 class="text-sm font-semibold text-white">SaaS Login &amp; Control</h3>
+              <p class="text-xs text-slate-300">Admin login, OTP option, tenant registry, and 3-box company slot injection.</p>
+            </div>
+            <button type="button" data-modal-trigger="loginModal" class="mt-4 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 transition">Open Login</button>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2">
+            <span class="inline-block rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">Gateway</span>
+            <h3 class="text-sm font-semibold text-white">Master Proxy Router</h3>
+            <p class="text-xs text-slate-300">Centralized server-side proxy routing with tenant isolation and JSON configs.</p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2">
+            <span class="inline-block rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">Audit</span>
+            <h3 class="text-sm font-semibold text-white">Tenant Telemetry</h3>
+            <p class="text-xs text-slate-300">Track coupon activation, suspension states, and slot injection updates.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTACT MODAL -->
+    <div id="contactModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm">
+      <div class="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <h2 class="text-lg font-semibold text-white">Contact Sigma PhD</h2>
+          <button type="button" data-close-modal="contactModal" aria-label="Close" class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 text-lg text-slate-300 hover:bg-slate-800 hover:text-white">×</button>
+        </div>
+        <p class="text-sm text-slate-300">Need custom onboarding, dedicated proxy rules, or tenant support?</p>
+        <div class="space-y-2 rounded-xl border border-slate-800 bg-slate-950/80 p-4 text-xs text-slate-300 mono">
+          <div>Email: <span class="text-emerald-300">support@sigmaphd.com</span></div>
+          <div>Operations: <span class="text-slate-100">ops@sigmaphd.com</span></div>
+          <div>Hours: <span class="text-slate-400">Sun–Thu, 09:00–18:00</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1) SAAS LOGIN MODAL -->
+    <div id="loginModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm">
+      <div id="authBox" class="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl sm:p-6">
+        <div class="mb-5 flex items-center justify-between border-b border-slate-800 pb-3">
+          <div class="flex items-center gap-2">
+            <h2 class="text-lg font-semibold text-white">SaaS Login</h2>
+            <span class="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300 mono">/api/admin-proxy</span>
+          </div>
+          <button type="button" data-close-modal="loginModal" aria-label="Close" class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 text-lg text-slate-300 hover:bg-slate-800 hover:text-white">×</button>
+        </div>
+
+        <div id="loginStep1" class="space-y-4">
+          <div>
+            <label for="authEmail" class="mb-1.5 block text-xs font-medium text-slate-300">User / Email</label>
+            <input
+              id="authEmail"
+              type="email"
+              value="superadmin@sigmaphd.com"
+              class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <div class="mb-1.5 flex items-center justify-between">
+              <label for="authPassword" class="block text-xs font-medium text-slate-300">Password</label>
+              <button id="forgotPassBtn" type="button" class="text-xs font-medium text-emerald-400 hover:underline">
+                Forgot Password?
+              </button>
+            </div>
+            <input
+              id="authPassword"
+              type="password"
+              value="admin123"
+              class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <button id="loginBtn" type="button" class="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition">
+            Login
+          </button>
+        </div>
+
+        <div id="loginStep2" class="hidden space-y-4">
+          <div>
+            <label for="otpInput" class="mb-1.5 block text-xs font-medium text-slate-300">OTP</label>
+            <input
+              id="otpInput"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="123456"
+              class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white tracking-widest mono focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs flex items-center justify-between gap-2">
+            <span class="text-amber-200">
+              OTP: <span id="mockOtpHint" class="ml-1 rounded bg-slate-950 px-2 py-0.5 font-semibold text-emerald-300 mono">------</span>
+            </span>
+            <button id="fillOtpBtn" type="button" class="underline text-amber-300 hover:text-white">Fill</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="verifyOtpBtn" type="button" class="flex-1 rounded-lg bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-400 transition">
+              Verify
+            </button>
+            <button id="backToLoginBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-200 hover:bg-slate-700 transition">
+              Back
+            </button>
+          </div>
+        </div>
+
+        <p id="authStatus" class="mt-3 text-xs text-rose-400 min-h-[16px]"></p>
+      </div>
+    </div>
+
+    <!-- FORGOT PASSWORD MODAL -->
+    <div id="forgotModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-sm">
+      <div class="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl sm:p-6">
+        <div class="mb-4 flex items-center justify-between border-b border-slate-800 pb-3">
+          <h3 class="text-base font-semibold text-white">Forgot Password</h3>
+          <button id="closeForgotModalBtn" type="button" aria-label="Close" class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 text-lg text-slate-300 hover:bg-slate-800 hover:text-white">
+            ×
+          </button>
+        </div>
+        <div id="forgotStep1" class="space-y-4">
+          <div>
+            <label for="forgotEmail" class="mb-1.5 block text-xs font-medium text-slate-300">Admin Email</label>
+            <input id="forgotEmail" type="email" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <button id="sendResetOtpBtn" type="button" class="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition">
+            Send Reset OTP
+          </button>
+        </div>
+        <div id="forgotStep2" class="hidden space-y-4">
+          <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs flex items-center justify-between gap-2">
+            <span class="text-amber-200">
+              Reset OTP: <span id="mockResetOtpHint" class="ml-1 rounded bg-slate-950 px-2 py-0.5 font-semibold text-emerald-300 mono">------</span>
+            </span>
+            <button id="fillResetOtpBtn" type="button" class="underline text-amber-300 hover:text-white">Fill</button>
+          </div>
+          <div>
+            <label for="resetOtpInput" class="mb-1.5 block text-xs font-medium text-slate-300">6-Digit OTP</label>
+            <input id="resetOtpInput" type="text" maxlength="6" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white mono focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <div class="mb-1.5 flex items-center justify-between">
+              <label for="newPasswordInput" class="block text-xs font-medium text-slate-300">New Password</label>
+              <button id="genResetPassBtn" type="button" class="text-[11px] font-medium text-amber-300 hover:underline">Auto Generate</button>
+            </div>
+            <input id="newPasswordInput" type="text" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white mono focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="confirmResetBtn" type="button" class="flex-1 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition">
+              Reset Password
+            </button>
+            <button id="backForgotStepBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-200 hover:bg-slate-700 transition">
+              Back
+            </button>
+          </div>
+        </div>
+        <p id="forgotStatus" class="mt-3 text-xs text-rose-400 min-h-[16px]"></p>
+      </div>
+    </div>
+
+    <!-- 2) CONTROL BOOT WORKSPACE -->
+    <section id="controlBootBox" class="hidden space-y-5">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/90 px-5 py-4 shadow-lg flex flex-wrap items-center justify-between gap-3">
+        <div class="text-sm font-semibold text-white">Security Settings</div>
+        <div class="flex flex-wrap items-center gap-3">
+          <label for="requireOtpSetting" class="text-xs font-medium text-slate-300">Require OTP</label>
+          <select id="requireOtpSetting" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none">
+            <option value="no">No</option>
+            <option value="yes">Yes</option>
+          </select>
+          <button id="genPassSettingBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-slate-700 transition">
+            Generate Password
+          </button>
+          <button id="sendCredsEmailBtn" type="button" class="rounded-lg bg-emerald-500/20 border border-emerald-500/40 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/30 transition">
+            Send to Mail
+          </button>
+          <code id="adminGenPassOut" class="hidden rounded bg-slate-950 px-2 py-1 text-xs text-amber-300 select-all"></code>
+          <span id="mailDispatchStatus" class="text-[11px] text-slate-400"></span>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-lg">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-base font-semibold text-white">Tenants</h2>
+          <div class="flex items-center gap-2">
+            <button id="newTenantBtn" type="button" class="rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 transition">
+              + New Tenant
+            </button>
+            <button id="openInjectModalBtn" type="button" class="rounded-lg bg-indigo-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-400 transition">
+              Inject
+            </button>
+            <button id="resetStoreBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-400 hover:text-white transition">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-950/80 text-xs uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="px-4 py-3">Company</th>
+                <th class="px-4 py-3">composite_company_id</th>
+                <th class="px-4 py-3">User / Email</th>
+                <th class="px-4 py-3">Coupon</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="tenantTableBody" class="divide-y divide-slate-800/80 bg-slate-900/50"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3) TENANT MODAL -->
+    <div id="tenantModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950">
+      <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-800 bg-slate-950/95 px-4 py-3 backdrop-blur sm:px-6">
+        <h2 id="modalTitle" class="text-base font-semibold text-white">Tenant Registration</h2>
+        <button id="closeModalBtn" type="button" aria-label="Close" class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-lg text-slate-200 hover:bg-slate-800 hover:text-white">
+          ×
+        </button>
+      </div>
+      <div class="mx-auto max-w-3xl p-4 sm:p-6">
+        <form id="tenantForm" class="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-lg space-y-5">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="companyId" class="mb-1.5 block text-xs font-medium text-slate-300">company_id</label>
+              <input id="companyId" type="text" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white mono focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="compositeCompanyId" class="mb-1.5 block text-xs font-medium text-slate-300">composite_company_id</label>
+              <input id="compositeCompanyId" type="text" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white mono focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="userName" class="mb-1.5 block text-xs font-medium text-slate-300">user_name</label>
+              <input id="userName" type="text" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="buyerEmail" class="mb-1.5 block text-xs font-medium text-slate-300">buyer_email</label>
+              <input id="buyerEmail" type="email" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="mobileInput" class="mb-1.5 block text-xs font-medium text-slate-300">mobile / coupon</label>
+              <div class="flex items-center gap-2">
+                <input id="mobileInput" type="text" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white mono focus:border-emerald-500 focus:outline-none" />
+                <span id="couponBadge" class="shrink-0 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs font-semibold text-emerald-300 mono">----</span>
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition">
+            Save &amp; Close
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 4) 3-BOX INJECT MODAL -->
+    <div id="codeModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950">
+      <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-800 bg-slate-950/95 px-4 py-3 backdrop-blur sm:px-6">
+        <div class="flex items-center gap-2">
+          <h2 id="codeModalTitle" class="text-base font-semibold text-white">Tenant Code Bundle</h2>
+          <span id="codeModalBadge" class="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-emerald-300 mono"></span>
+        </div>
+        <button id="closeCodeModalBtn" type="button" aria-label="Close" class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-lg text-slate-200 hover:bg-slate-800 hover:text-white">
+          ×
+        </button>
+      </div>
+
+      <div class="mx-auto max-w-5xl p-4 sm:p-6 space-y-5">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <h3 class="text-sm font-semibold text-white">HTML Inject</h3>
+            <div class="flex items-center gap-2">
+              <label for="htmlTargetSelect" class="text-xs text-slate-400">composite_company_id</label>
+              <select id="htmlTargetSelect" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-emerald-300 mono"></select>
+            </div>
+          </div>
+          <textarea id="htmlInjectBox" rows="5" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-emerald-200 mono"></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <span id="htmlInjectMeta" class="text-xs text-slate-400 mono">index.html</span>
+            <button id="htmlInjectBtn" type="button" class="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400">Inject</button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <h3 class="text-sm font-semibold text-white">script.js Inject</h3>
+            <div class="flex items-center gap-2">
+              <label for="jsTargetSelect" class="text-xs text-slate-400">composite_company_id</label>
+              <select id="jsTargetSelect" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-sky-300 mono"></select>
+            </div>
+          </div>
+          <textarea id="jsInjectBox" rows="5" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-sky-200 mono"></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <span id="jsInjectMeta" class="text-xs text-slate-400 mono">script.js</span>
+            <button id="jsInjectBtn" type="button" class="rounded-lg bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-300">Inject</button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <h3 class="text-sm font-semibold text-white">Proxy Inject</h3>
+            <div class="flex items-center gap-2">
+              <label for="proxyTargetSelect" class="text-xs text-slate-400">composite_company_id</label>
+              <select id="proxyTargetSelect" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-amber-300 mono"></select>
+            </div>
+          </div>
+          <textarea id="proxyInjectBox" rows="5" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-amber-200 mono"></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <span id="proxyInjectMeta" class="text-xs text-slate-400 mono">proxy_config (JSON)</span>
+            <button id="proxyInjectBtn" type="button" class="rounded-lg bg-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-300">Inject</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const DEFAULT_TENANTS = [
+      {
+        company_id: '101',
+        composite_company_id: '101:cmp_alpha',
+        user_name: 'Arif Rahman',
+        buyer_email: 'arif@alpha-corp.com',
+        mobile: '01712000101',
+        coupon_code: '0101',
+        service_status: 'active',
+        html_files: { 'index.html': '<section class="card"><h2>Alpha Corp</h2></section>' },
+        script_js: 'console.log("101 active");',
+        proxy_config: { route: '/api/root-proxy', mode: 'strict', enabled: true }
+      },
+      {
+        company_id: '102',
+        composite_company_id: '102:cmp_delta',
+        user_name: 'Nadia Chowdhury',
+        buyer_email: 'nadia@delta-logistics.com',
+        mobile: '01819000102',
+        coupon_code: '0102',
+        service_status: 'active',
+        html_files: { 'index.html': '<section class="card"><h2>Delta Logistics</h2></section>' },
+        script_js: 'console.log("102 active");',
+        proxy_config: { route: '/api/root-proxy', mode: 'strict', enabled: true }
+      },
+      {
+        company_id: '103',
+        composite_company_id: '103:cmp_omega',
+        user_name: 'Tariq Hasan',
+        buyer_email: 'tariq@omega-fin.io',
+        mobile: '01915000103',
+        coupon_code: '0103',
+        service_status: 'suspended',
+        html_files: { 'index.html': '<section class="card"><h2>Omega FinTech</h2></section>' },
+        script_js: 'console.log("103 suspended");',
+        proxy_config: { route: '/api/root-proxy', mode: 'locked', enabled: false }
+      }
+    ];
+
+    let tenants = JSON.parse(JSON.stringify(DEFAULT_TENANTS));
+    let authState = { loggedIn: false, email: '', requireOtp: false, pendingOtp: '' };
+    let resetPendingOtp = '';
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+    function computeCoupon(mobile) {
+      const digits = String(mobile || '').replace(/\D/g, '');
+      return digits ? digits.slice(-4).padStart(4, '0') : '----';
+    }
+    function generateMockOtp() {
+      return String((crypto.getRandomValues(new Uint32Array(1))[0] % 900000) + 100000);
+    }
+    function generateStrongPassword(len = 18) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*';
+      const bytes = new Uint32Array(len);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, (n) => chars[n % chars.length]).join('');
+    }
+    function showToast(msg, type = 'success') {
+      const b = $('toastBanner');
+      b.className = 'mb-5 rounded-xl border px-4 py-3 text-sm flex items-center justify-between gap-3 ' +
+        (type === 'error' ? 'border-rose-500/40 bg-rose-500/10 text-rose-200'
+          : type === 'warn' ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+          : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200');
+      $('toastText').textContent = msg;
+    }
+    $('toastClose').addEventListener('click', () => $('toastBanner').classList.add('hidden'));
+
+    // Hamburger menu
+    const navMenuBtn = $('navMenuBtn');
+    const navDropdown = $('navDropdown');
+    navMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = !navDropdown.classList.contains('hidden');
+      navDropdown.classList.toggle('hidden', open);
+      navMenuBtn.setAttribute('aria-expanded', String(!open));
+    });
+    document.addEventListener('click', (e) => {
+      if (!navDropdown.contains(e.target) && !navMenuBtn.contains(e.target)) navDropdown.classList.add('hidden');
+    });
+
+    // Modal triggers & close handlers
+    function openModal(id) {
+      navDropdown.classList.add('hidden');
+      $(id)?.classList.remove('hidden');
+    }
+    function closeModal(id) {
+      $(id)?.classList.add('hidden');
+    }
+    document.querySelectorAll('[data-modal-trigger]').forEach((btn) => {
+      btn.addEventListener('click', () => openModal(btn.dataset.modalTrigger));
+    });
+    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+    ['missionModal', 'productsModal', 'contactModal', 'loginModal'].forEach((id) => {
+      $(id)?.addEventListener('click', (e) => {
+        if (e.target === $(id)) closeModal(id);
+      });
+    });
+
+    // Auth
+    function unlockControlBoot(email) {
+      authState.loggedIn = true;
+      authState.email = email;
+      closeModal('loginModal');
+      $('landingFrontPage').classList.add('hidden');
+      $('publicNav').classList.add('hidden');
+      $('controlBootBox').classList.remove('hidden');
+      $('sessionBadge').classList.remove('hidden');
+      $('sessionBadge').classList.add('flex');
+      $('sessionEmail').textContent = email;
+      $('sessionMode').textContent = authState.requireOtp ? 'OTP On' : 'Standard';
+      renderTenantTable();
+      showToast(`Signed in: ${email}`);
+    }
+    function handleLogin() {
+      const email = $('authEmail').value.trim();
+      const pass = $('authPassword').value.trim();
+      if (!email || !pass) return ($('authStatus').textContent = 'Enter email and password.');
+      $('authStatus').textContent = '';
+      if (authState.requireOtp) {
+        authState.pendingOtp = generateMockOtp();
+        $('mockOtpHint').textContent = authState.pendingOtp;
+        $('loginStep1').classList.add('hidden');
+        $('loginStep2').classList.remove('hidden');
+        return;
+      }
+      unlockControlBoot(email);
+    }
+    $('loginBtn').addEventListener('click', handleLogin);
+    $('authPassword').addEventListener('keydown', (e) => e.key === 'Enter' && handleLogin());
+    $('fillOtpBtn').addEventListener('click', () => ($('otpInput').value = authState.pendingOtp));
+    $('backToLoginBtn').addEventListener('click', () => {
+      $('loginStep2').classList.add('hidden');
+      $('loginStep1').classList.remove('hidden');
+    });
+    $('verifyOtpBtn').addEventListener('click', () => {
+      if ($('otpInput').value.trim() !== authState.pendingOtp) return ($('authStatus').textContent = 'Invalid OTP.');
+      $('loginStep2').classList.add('hidden');
+      $('loginStep1').classList.remove('hidden');
+      unlockControlBoot(authState.email || $('authEmail').value.trim());
+    });
+    $('logoutBtn').addEventListener('click', () => {
+      authState.loggedIn = false;
+      $('controlBootBox').classList.add('hidden');
+      $('sessionBadge').classList.add('hidden');
+      $('sessionBadge').classList.remove('flex');
+      $('landingFrontPage').classList.remove('hidden');
+      $('publicNav').classList.remove('hidden');
+      showToast('Session locked.', 'warn');
+    });
+
+    // Forgot password
+    $('forgotPassBtn').addEventListener('click', () => {
+      closeModal('loginModal');
+      $('forgotEmail').value = $('authEmail').value.trim();
+      $('forgotStep2').classList.add('hidden');
+      $('forgotStep1').classList.remove('hidden');
+      $('forgotModal').classList.remove('hidden');
+    });
+    $('closeForgotModalBtn').addEventListener('click', () => $('forgotModal').classList.add('hidden'));
+    $('sendResetOtpBtn').addEventListener('click', () => {
+      resetPendingOtp = generateMockOtp();
+      $('mockResetOtpHint').textContent = resetPendingOtp;
+      $('newPasswordInput').value = generateStrongPassword(16);
+      $('forgotStep1').classList.add('hidden');
+      $('forgotStep2').classList.remove('hidden');
+    });
+    $('fillResetOtpBtn').addEventListener('click', () => ($('resetOtpInput').value = resetPendingOtp));
+    $('genResetPassBtn').addEventListener('click', () => ($('newPasswordInput').value = generateStrongPassword(18)));
+    $('backForgotStepBtn').addEventListener('click', () => {
+      $('forgotStep2').classList.add('hidden');
+      $('forgotStep1').classList.remove('hidden');
+    });
+    $('confirmResetBtn').addEventListener('click', () => {
+      if ($('resetOtpInput').value.trim() !== resetPendingOtp) return ($('forgotStatus').textContent = 'Invalid OTP.');
+      $('authPassword').value = $('newPasswordInput').value.trim();
+      $('forgotModal').classList.add('hidden');
+      showToast('Password updated.');
+    });
+
+    // Settings & Table
+    let lastGeneratedPassword = '';
+
+    async function dispatchCredentialsToMail(targetEmail, password, reason = 'password_generated') {
+      const email = (targetEmail || authState.email || $('authEmail').value || '').trim();
+      if (!email) {
+        showToast('No recipient email found.', 'error');
+        return false;
+      }
+      if (!password) {
+        showToast('Generate a password first.', 'warn');
+        return false;
+      }
+
+      const payload = {
+        action: 'send_credentials',
+        email,
+        user: email,
+        password,
+        require_otp: authState.requireOtp,
+        reason
+      };
+
+      $('mailDispatchStatus').textContent = 'Sending...';
+      try {
+        const res = await fetch('/api/admin-proxy', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          $('mailDispatchStatus').textContent = `Sent → ${email}`;
+          showToast(`User & password sent to ${email}`);
+          return true;
+        }
+        throw new Error(`HTTP ${res.status}`);
+      } catch (_) {
+        // Standalone / local preview fallback when /api/admin-proxy is not hosted
+        $('mailDispatchStatus').textContent = `Queued (proxy) → ${email}`;
+        showToast(`Credentials queued for ${email} (connect /api/admin-proxy SMTP for live mail).`, 'warn');
+        return false;
+      }
+    }
+
+    $('requireOtpSetting').addEventListener('change', async (e) => {
+      authState.requireOtp = e.target.value === 'yes';
+      $('sessionMode').textContent = authState.requireOtp ? 'OTP On' : 'Standard';
+      if (authState.requireOtp) {
+        const p = lastGeneratedPassword || generateStrongPassword(20);
+        lastGeneratedPassword = p;
+        $('adminGenPassOut').textContent = p;
+        $('adminGenPassOut').classList.remove('hidden');
+        await dispatchCredentialsToMail(authState.email, p, 'otp_enabled');
+      }
+    });
+    $('genPassSettingBtn').addEventListener('click', async () => {
+      const p = generateStrongPassword(20);
+      lastGeneratedPassword = p;
+      $('adminGenPassOut').textContent = p;
+      $('adminGenPassOut').classList.remove('hidden');
+      if (authState.requireOtp) {
+        await dispatchCredentialsToMail(authState.email, p, 'password_generated');
+      }
+    });
+    $('sendCredsEmailBtn').addEventListener('click', async () => {
+      const p = lastGeneratedPassword || $('adminGenPassOut').textContent.trim();
+      await dispatchCredentialsToMail(authState.email, p, 'manual_resend');
+    });
+
+    function renderTenantTable() {
+      $('tenantTableBody').innerHTML = tenants.map((t, i) => {
+        const active = t.service_status === 'active';
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="px-4 py-3 font-medium text-white mono">${escapeHtml(t.company_id)}</td>
+            <td class="px-4 py-3 text-emerald-300 mono text-xs">${escapeHtml(t.composite_company_id)}</td>
+            <td class="px-4 py-3"><div class="text-slate-200">${escapeHtml(t.user_name)}</div><div class="text-xs text-slate-400">${escapeHtml(t.buyer_email)}</div></td>
+            <td class="px-4 py-3 text-xs text-slate-300 mono">${escapeHtml(t.coupon_code)}</td>
+            <td class="px-4 py-3"><span class="rounded-full px-2.5 py-0.5 text-xs ${active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">${escapeHtml(t.service_status)}</span></td>
+            <td class="px-4 py-3 text-right space-x-1.5">
+              <button type="button" data-act="edit" data-i="${i}" class="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200">Edit</button>
+              <button type="button" data-act="toggle" data-i="${i}" class="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-amber-300">${active ? 'Suspend' : 'Activate'}</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    $('tenantTableBody').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      const t = tenants[Number(btn.dataset.i)];
+      if (!t) return;
+      if (btn.dataset.act === 'edit') {
+        $('companyId').value = t.company_id;
+        $('compositeCompanyId').value = t.composite_company_id;
+        $('userName').value = t.user_name;
+        $('buyerEmail').value = t.buyer_email;
+        $('mobileInput').value = t.mobile;
+        $('couponBadge').textContent = t.coupon_code;
+        $('tenantModal').classList.remove('hidden');
+      } else {
+        t.service_status = t.service_status === 'active' ? 'suspended' : 'active';
+        renderTenantTable();
+      }
+    });
+
+    $('newTenantBtn').addEventListener('click', () => {
+      const id = String(101 + tenants.length);
+      $('companyId').value = id;
+      $('compositeCompanyId').value = `${id}:cmp_new`;
+      $('userName').value = '';
+      $('buyerEmail').value = '';
+      $('mobileInput').value = '';
+      $('couponBadge').textContent = '----';
+      $('tenantModal').classList.remove('hidden');
+    });
+    $('closeModalBtn').addEventListener('click', () => $('tenantModal').classList.add('hidden'));
+    $('mobileInput').addEventListener('input', (e) => ($('couponBadge').textContent = computeCoupon(e.target.value)));
+
+    $('tenantForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cid = $('companyId').value.trim();
+      const comp = $('compositeCompanyId').value.trim();
+      const idx = tenants.findIndex((x) => x.company_id === cid || x.composite_company_id === comp);
+      const rec = {
+        company_id: cid,
+        composite_company_id: comp,
+        user_name: $('userName').value.trim(),
+        buyer_email: $('buyerEmail').value.trim(),
+        mobile: $('mobileInput').value.trim(),
+        coupon_code: computeCoupon($('mobileInput').value),
+        service_status: idx >= 0 ? tenants[idx].service_status : 'active',
+        html_files: idx >= 0 ? tenants[idx].html_files : { 'index.html': '' },
+        script_js: idx >= 0 ? tenants[idx].script_js : '',
+        proxy_config: idx >= 0 ? tenants[idx].proxy_config : {}
+      };
+      if (idx >= 0) tenants[idx] = rec; else tenants.push(rec);
+      renderTenantTable();
+      $('tenantModal').classList.add('hidden');
+      showToast(`Saved ${cid}.`);
+    });
+
+    $('resetStoreBtn').addEventListener('click', () => {
+      tenants = JSON.parse(JSON.stringify(DEFAULT_TENANTS));
+      renderTenantTable();
+      showToast('Store reset.');
+    });
+
+    // Inject modal
+    function syncInject(i) {
+      const t = tenants[i];
+      if (!t) return;
+      $('codeModalTitle').textContent = `Inject — ${t.company_id}`;
+      $('codeModalBadge').textContent = t.composite_company_id;
+      $('htmlInjectMeta').textContent = `${t.company_id}.html`;
+      $('jsInjectMeta').textContent = `${t.company_id}.script.js`;
+      $('proxyInjectMeta').textContent = `${t.company_id}.proxy_config.json`;
+      $('htmlInjectBox').value = (t.html_files && t.html_files['index.html']) || '';
+      $('jsInjectBox').value = t.script_js || '';
+      $('proxyInjectBox').value = JSON.stringify(t.proxy_config || {}, null, 2);
+    }
+    $('openInjectModalBtn').addEventListener('click', () => {
+      const opts = tenants.map((t, i) => `<option value="${i}">${escapeHtml(t.composite_company_id)}</option>`).join('');
+      ['htmlTargetSelect', 'jsTargetSelect', 'proxyTargetSelect'].forEach((id) => ($(id).innerHTML = opts));
+      syncInject(0);
+      $('codeModal').classList.remove('hidden');
+    });
+    ['htmlTargetSelect', 'jsTargetSelect', 'proxyTargetSelect'].forEach((id) => $(id).addEventListener('change', (e) => syncInject(Number(e.target.value))));
+    $('closeCodeModalBtn').addEventListener('click', () => $('codeModal').classList.add('hidden'));
+    $('htmlInjectBtn').addEventListener('click', () => {
+      const t = tenants[Number($('htmlTargetSelect').value)];
+      if (!t) return;
+      t.html_files = { 'index.html': $('htmlInjectBox').value };
+      showToast(`HTML injected for ${t.composite_company_id}.`);
+    });
+    $('jsInjectBtn').addEventListener('click', () => {
+      const t = tenants[Number($('jsTargetSelect').value)];
+      if (!t) return;
+      t.script_js = $('jsInjectBox').value;
+      showToast(`script.js injected for ${t.composite_company_id}.`);
+    });
+    $('proxyInjectBtn').addEventListener('click', () => {
+      const t = tenants[Number($('proxyTargetSelect').value)];
+      if (!t) return;
+      try {
+        t.proxy_config = JSON.parse($('proxyInjectBox').value || '{}');
+        showToast(`Proxy config injected for ${t.composite_company_id}.`);
+      } catch (_) {
+        showToast('Invalid JSON.', 'error');
+      }
+    });
+  </script>
+</body>
+</html>
