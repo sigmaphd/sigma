@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -86,6 +85,7 @@
         <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
         <span id="sessionEmail" class="text-slate-200 font-medium"></span>
         <span id="sessionMode" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400"></span>
+        <span id="backendModeBadge" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-sky-300 mono">local</span>
         <button id="logoutBtn" type="button" class="ml-1 rounded px-2 py-0.5 text-slate-300 hover:bg-slate-800 hover:text-white transition">
           Lock
         </button>
@@ -399,6 +399,14 @@
               <input id="compositeCompanyId" type="text" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white mono focus:border-emerald-500 focus:outline-none" />
             </div>
             <div>
+              <label for="compositeUserId" class="mb-1.5 block text-xs font-medium text-slate-300">composite_user_id</label>
+              <input id="compositeUserId" type="text" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white mono focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="companyName" class="mb-1.5 block text-xs font-medium text-slate-300">company_name</label>
+              <input id="companyName" type="text" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
               <label for="userName" class="mb-1.5 block text-xs font-medium text-slate-300">user_name</label>
               <input id="userName" type="text" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none" />
             </div>
@@ -427,6 +435,7 @@
         <div class="flex items-center gap-2">
           <h2 id="codeModalTitle" class="text-base font-semibold text-white">Tenant Code Bundle</h2>
           <span id="codeModalBadge" class="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-emerald-300 mono"></span>
+          <span id="codeModalVersion" class="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-slate-300 mono">v1</span>
         </div>
         <button id="closeCodeModalBtn" type="button" aria-label="Close" class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-lg text-slate-200 hover:bg-slate-800 hover:text-white">
           ×
@@ -483,49 +492,99 @@
   </main>
 
   <script>
+    const STORAGE_KEY = 'sigmaphd_saas_store_v1';
+    const API_ENDPOINT = '/api/admin-proxy';
+
     const DEFAULT_TENANTS = [
       {
         company_id: '101',
         composite_company_id: '101:cmp_alpha',
+        composite_user_id: '101:usr_alpha',
+        company_name: 'Alpha Corp',
         user_name: 'Arif Rahman',
         buyer_email: 'arif@alpha-corp.com',
         mobile: '01712000101',
         coupon_code: '0101',
         service_status: 'active',
-        html_files: { 'index.html': '<section class="card"><h2>Alpha Corp</h2></section>' },
+        version: 1,
+        html_files: { '101.html': '<section class="card"><h2>Alpha Corp</h2></section>' },
         script_js: 'console.log("101 active");',
         proxy_config: { route: '/api/root-proxy', mode: 'strict', enabled: true }
       },
       {
         company_id: '102',
         composite_company_id: '102:cmp_delta',
+        composite_user_id: '102:usr_delta',
+        company_name: 'Delta Logistics',
         user_name: 'Nadia Chowdhury',
         buyer_email: 'nadia@delta-logistics.com',
         mobile: '01819000102',
         coupon_code: '0102',
         service_status: 'active',
-        html_files: { 'index.html': '<section class="card"><h2>Delta Logistics</h2></section>' },
+        version: 1,
+        html_files: { '102.html': '<section class="card"><h2>Delta Logistics</h2></section>' },
         script_js: 'console.log("102 active");',
         proxy_config: { route: '/api/root-proxy', mode: 'strict', enabled: true }
       },
       {
         company_id: '103',
         composite_company_id: '103:cmp_omega',
+        composite_user_id: '103:usr_omega',
+        company_name: 'Omega FinTech',
         user_name: 'Tariq Hasan',
         buyer_email: 'tariq@omega-fin.io',
         mobile: '01915000103',
         coupon_code: '0103',
         service_status: 'suspended',
-        html_files: { 'index.html': '<section class="card"><h2>Omega FinTech</h2></section>' },
+        version: 1,
+        html_files: { '103.html': '<section class="card"><h2>Omega FinTech</h2></section>' },
         script_js: 'console.log("103 suspended");',
         proxy_config: { route: '/api/root-proxy', mode: 'locked', enabled: false }
       }
     ];
 
-    let tenants = JSON.parse(JSON.stringify(DEFAULT_TENANTS));
-    let authState = { loggedIn: false, email: '', requireOtp: false, pendingOtp: '' };
+    function cloneDefaultTenants() {
+      return JSON.parse(JSON.stringify(DEFAULT_TENANTS));
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { tenants: cloneDefaultTenants(), requireOtp: false, sessionToken: '' };
+        const parsed = JSON.parse(raw);
+        return {
+          tenants: Array.isArray(parsed.tenants) && parsed.tenants.length ? parsed.tenants : cloneDefaultTenants(),
+          requireOtp: Boolean(parsed.requireOtp),
+          sessionToken: String(parsed.sessionToken || '')
+        };
+      } catch (_) {
+        return { tenants: cloneDefaultTenants(), requireOtp: false, sessionToken: '' };
+      }
+    }
+
+    const store = loadStore();
+    let tenants = store.tenants;
+    let authState = {
+      loggedIn: false,
+      email: '',
+      requireOtp: store.requireOtp,
+      pendingOtp: '',
+      backendLive: false,
+      sessionToken: store.sessionToken
+    };
     let resetPendingOtp = '';
+    let lastGeneratedPassword = '';
     const $ = (id) => document.getElementById(id);
+
+    function persistLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          tenants,
+          requireOtp: authState.requireOtp,
+          sessionToken: authState.sessionToken
+        }));
+      } catch (_) {}
+    }
 
     function escapeHtml(str) {
       return String(str ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -543,6 +602,13 @@
       crypto.getRandomValues(bytes);
       return Array.from(bytes, (n) => chars[n % chars.length]).join('');
     }
+    function nextCompanyId() {
+      const maxNum = tenants.reduce((max, t) => {
+        const n = parseInt(String(t.company_id || '').replace(/\D/g, ''), 10);
+        return Number.isFinite(n) && n > max ? n : max;
+      }, 100);
+      return String(maxNum + 1);
+    }
     function showToast(msg, type = 'success') {
       const b = $('toastBanner');
       b.className = 'mb-5 rounded-xl border px-4 py-3 text-sm flex items-center justify-between gap-3 ' +
@@ -550,8 +616,36 @@
           : type === 'warn' ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
           : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200');
       $('toastText').textContent = msg;
+      b.classList.remove('hidden');
     }
     $('toastClose').addEventListener('click', () => $('toastBanner').classList.add('hidden'));
+
+    async function callAdminProxy(payload) {
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (authState.sessionToken) {
+          headers['Authorization'] = `Bearer ${authState.sessionToken}`;
+        }
+        const res = await fetch(API_ENDPOINT, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return { ok: false, status: res.status, data };
+        authState.backendLive = true;
+        if (data.session_token) {
+          authState.sessionToken = data.session_token;
+          persistLocal();
+        }
+        $('backendModeBadge').textContent = 'api-live';
+        return { ok: true, data };
+      } catch (_) {
+        authState.backendLive = false;
+        $('backendModeBadge').textContent = 'local';
+        return { ok: false, offline: true };
+      }
+    }
 
     // Hamburger menu
     const navMenuBtn = $('navMenuBtn');
@@ -566,7 +660,6 @@
       if (!navDropdown.contains(e.target) && !navMenuBtn.contains(e.target)) navDropdown.classList.add('hidden');
     });
 
-    // Modal triggers & close handlers
     function openModal(id) {
       navDropdown.classList.add('hidden');
       $(id)?.classList.remove('hidden');
@@ -587,7 +680,7 @@
     });
 
     // Auth
-    function unlockControlBoot(email) {
+    async function unlockControlBoot(email) {
       authState.loggedIn = true;
       authState.email = email;
       closeModal('loginModal');
@@ -598,14 +691,38 @@
       $('sessionBadge').classList.add('flex');
       $('sessionEmail').textContent = email;
       $('sessionMode').textContent = authState.requireOtp ? 'OTP On' : 'Standard';
+      $('requireOtpSetting').value = authState.requireOtp ? 'yes' : 'no';
+
+      const remote = await callAdminProxy({ action: 'list_tenants' });
+      if (remote.ok && Array.isArray(remote.data?.tenants) && remote.data.tenants.length) {
+        tenants = remote.data.tenants;
+        persistLocal();
+      }
       renderTenantTable();
       showToast(`Signed in: ${email}`);
     }
-    function handleLogin() {
+
+    async function handleLogin() {
       const email = $('authEmail').value.trim();
       const pass = $('authPassword').value.trim();
       if (!email || !pass) return ($('authStatus').textContent = 'Enter email and password.');
       $('authStatus').textContent = '';
+
+      const remote = await callAdminProxy({ action: 'login', email, password: pass });
+      if (remote.ok && remote.data?.require_otp) {
+        authState.requireOtp = true;
+        authState.pendingOtp = remote.data?.otp_preview || generateMockOtp();
+        $('mockOtpHint').textContent = authState.pendingOtp;
+        $('loginStep1').classList.add('hidden');
+        $('loginStep2').classList.remove('hidden');
+        return;
+      }
+      if (remote.ok && remote.data?.authenticated) {
+        authState.requireOtp = Boolean(remote.data.require_otp);
+        await unlockControlBoot(email);
+        return;
+      }
+
       if (authState.requireOtp) {
         authState.pendingOtp = generateMockOtp();
         $('mockOtpHint').textContent = authState.pendingOtp;
@@ -613,8 +730,9 @@
         $('loginStep2').classList.remove('hidden');
         return;
       }
-      unlockControlBoot(email);
+      await unlockControlBoot(email);
     }
+
     $('loginBtn').addEventListener('click', handleLogin);
     $('authPassword').addEventListener('keydown', (e) => e.key === 'Enter' && handleLogin());
     $('fillOtpBtn').addEventListener('click', () => ($('otpInput').value = authState.pendingOtp));
@@ -622,14 +740,20 @@
       $('loginStep2').classList.add('hidden');
       $('loginStep1').classList.remove('hidden');
     });
-    $('verifyOtpBtn').addEventListener('click', () => {
-      if ($('otpInput').value.trim() !== authState.pendingOtp) return ($('authStatus').textContent = 'Invalid OTP.');
+    $('verifyOtpBtn').addEventListener('click', async () => {
+      const otp = $('otpInput').value.trim();
+      const remote = await callAdminProxy({ action: 'verify_otp', email: $('authEmail').value.trim(), otp });
+      if (!remote.ok && otp !== authState.pendingOtp) {
+        return ($('authStatus').textContent = remote.data?.error || 'Invalid OTP.');
+      }
       $('loginStep2').classList.add('hidden');
       $('loginStep1').classList.remove('hidden');
-      unlockControlBoot(authState.email || $('authEmail').value.trim());
+      await unlockControlBoot(authState.email || $('authEmail').value.trim());
     });
     $('logoutBtn').addEventListener('click', () => {
       authState.loggedIn = false;
+      authState.sessionToken = '';
+      persistLocal();
       $('controlBootBox').classList.add('hidden');
       $('sessionBadge').classList.add('hidden');
       $('sessionBadge').classList.remove('flex');
@@ -642,13 +766,17 @@
     $('forgotPassBtn').addEventListener('click', () => {
       closeModal('loginModal');
       $('forgotEmail').value = $('authEmail').value.trim();
+      $('forgotStatus').textContent = '';
       $('forgotStep2').classList.add('hidden');
       $('forgotStep1').classList.remove('hidden');
       $('forgotModal').classList.remove('hidden');
     });
     $('closeForgotModalBtn').addEventListener('click', () => $('forgotModal').classList.add('hidden'));
-    $('sendResetOtpBtn').addEventListener('click', () => {
-      resetPendingOtp = generateMockOtp();
+    $('sendResetOtpBtn').addEventListener('click', async () => {
+      const email = $('forgotEmail').value.trim();
+      if (!email) return ($('forgotStatus').textContent = 'Enter admin email.');
+      const remote = await callAdminProxy({ action: 'request_reset_otp', email });
+      resetPendingOtp = remote.data?.otp_preview || generateMockOtp();
       $('mockResetOtpHint').textContent = resetPendingOtp;
       $('newPasswordInput').value = generateStrongPassword(16);
       $('forgotStep1').classList.add('hidden');
@@ -660,17 +788,23 @@
       $('forgotStep2').classList.add('hidden');
       $('forgotStep1').classList.remove('hidden');
     });
-    $('confirmResetBtn').addEventListener('click', () => {
-      if ($('resetOtpInput').value.trim() !== resetPendingOtp) return ($('forgotStatus').textContent = 'Invalid OTP.');
-      $('authPassword').value = $('newPasswordInput').value.trim();
+    $('confirmResetBtn').addEventListener('click', async () => {
+      const email = $('forgotEmail').value.trim();
+      const otp = $('resetOtpInput').value.trim();
+      const newPassword = $('newPasswordInput').value.trim();
+      const remote = await callAdminProxy({ action: 'confirm_reset_password', email, otp, new_password: newPassword });
+      if (!remote.ok && otp !== resetPendingOtp) {
+        return ($('forgotStatus').textContent = remote.data?.error || 'Invalid OTP.');
+      }
+      $('authPassword').value = newPassword;
+      lastGeneratedPassword = newPassword;
       $('forgotModal').classList.add('hidden');
+      await dispatchCredentialsToMail(email, newPassword, 'password_reset');
       showToast('Password updated.');
     });
 
-    // Settings & Table
-    let lastGeneratedPassword = '';
-
-    async function dispatchCredentialsToMail(targetEmail, password, reason = 'password_generated') {
+    // Settings & Mail Dispatch
+    async function dispatchCredentialsToMail(targetEmail, password, reason = 'password_generated', compositeCompanyId = null) {
       const email = (targetEmail || authState.email || $('authEmail').value || '').trim();
       if (!email) {
         showToast('No recipient email found.', 'error');
@@ -680,40 +814,31 @@
         showToast('Generate a password first.', 'warn');
         return false;
       }
-
-      const payload = {
+      $('mailDispatchStatus').textContent = 'Sending...';
+      const remote = await callAdminProxy({
         action: 'send_credentials',
-        email,
-        user: email,
+        recipient_email: email,
+        user_name: email.split('@')[0],
         password,
         require_otp: authState.requireOtp,
+        composite_company_id: compositeCompanyId,
         reason
-      };
-
-      $('mailDispatchStatus').textContent = 'Sending...';
-      try {
-        const res = await fetch('/api/admin-proxy', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (res.ok) {
-          $('mailDispatchStatus').textContent = `Sent → ${email}`;
-          showToast(`User & password sent to ${email}`);
-          return true;
-        }
-        throw new Error(`HTTP ${res.status}`);
-      } catch (_) {
-        // Standalone / local preview fallback when /api/admin-proxy is not hosted
-        $('mailDispatchStatus').textContent = `Queued (proxy) → ${email}`;
-        showToast(`Credentials queued for ${email} (connect /api/admin-proxy SMTP for live mail).`, 'warn');
-        return false;
+      });
+      if (remote.ok) {
+        $('mailDispatchStatus').textContent = `Sent → ${email}`;
+        showToast(`User & password sent to ${email}`);
+        return true;
       }
+      $('mailDispatchStatus').textContent = `Queued (local) → ${email}`;
+      showToast(remote.data?.error || `Credentials queued locally for ${email}.`, 'warn');
+      return false;
     }
 
     $('requireOtpSetting').addEventListener('change', async (e) => {
       authState.requireOtp = e.target.value === 'yes';
+      persistLocal();
       $('sessionMode').textContent = authState.requireOtp ? 'OTP On' : 'Standard';
+      await callAdminProxy({ action: 'update_security', email: authState.email, require_otp: authState.requireOtp });
       if (authState.requireOtp) {
         const p = lastGeneratedPassword || generateStrongPassword(20);
         lastGeneratedPassword = p;
@@ -736,12 +861,16 @@
       await dispatchCredentialsToMail(authState.email, p, 'manual_resend');
     });
 
+    // Tenant Table & CRUD
     function renderTenantTable() {
       $('tenantTableBody').innerHTML = tenants.map((t, i) => {
         const active = t.service_status === 'active';
         return `
           <tr class="hover:bg-slate-800/40">
-            <td class="px-4 py-3 font-medium text-white mono">${escapeHtml(t.company_id)}</td>
+            <td class="px-4 py-3">
+              <div class="font-medium text-white mono">${escapeHtml(t.company_id)}</div>
+              <div class="text-xs text-slate-400">${escapeHtml(t.company_name || '')}</div>
+            </td>
             <td class="px-4 py-3 text-emerald-300 mono text-xs">${escapeHtml(t.composite_company_id)}</td>
             <td class="px-4 py-3"><div class="text-slate-200">${escapeHtml(t.user_name)}</div><div class="text-xs text-slate-400">${escapeHtml(t.buyer_email)}</div></td>
             <td class="px-4 py-3 text-xs text-slate-300 mono">${escapeHtml(t.coupon_code)}</td>
@@ -754,7 +883,7 @@
       }).join('');
     }
 
-    $('tenantTableBody').addEventListener('click', (e) => {
+    $('tenantTableBody').addEventListener('click', async (e) => {
       const btn = e.target.closest('button[data-act]');
       if (!btn) return;
       const t = tenants[Number(btn.dataset.i)];
@@ -762,6 +891,8 @@
       if (btn.dataset.act === 'edit') {
         $('companyId').value = t.company_id;
         $('compositeCompanyId').value = t.composite_company_id;
+        $('compositeUserId').value = t.composite_user_id || `${t.company_id}:usr`;
+        $('companyName').value = t.company_name || '';
         $('userName').value = t.user_name;
         $('buyerEmail').value = t.buyer_email;
         $('mobileInput').value = t.mobile;
@@ -769,14 +900,18 @@
         $('tenantModal').classList.remove('hidden');
       } else {
         t.service_status = t.service_status === 'active' ? 'suspended' : 'active';
+        persistLocal();
+        await callAdminProxy({ action: 'toggle_tenant_status', composite_company_id: t.composite_company_id, service_status: t.service_status });
         renderTenantTable();
       }
     });
 
     $('newTenantBtn').addEventListener('click', () => {
-      const id = String(101 + tenants.length);
+      const id = nextCompanyId();
       $('companyId').value = id;
       $('compositeCompanyId').value = `${id}:cmp_new`;
+      $('compositeUserId').value = `${id}:usr_new`;
+      $('companyName').value = '';
       $('userName').value = '';
       $('buyerEmail').value = '';
       $('mobileInput').value = '';
@@ -786,73 +921,108 @@
     $('closeModalBtn').addEventListener('click', () => $('tenantModal').classList.add('hidden'));
     $('mobileInput').addEventListener('input', (e) => ($('couponBadge').textContent = computeCoupon(e.target.value)));
 
-    $('tenantForm').addEventListener('submit', (e) => {
+    $('tenantForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const cid = $('companyId').value.trim();
       const comp = $('compositeCompanyId').value.trim();
       const idx = tenants.findIndex((x) => x.company_id === cid || x.composite_company_id === comp);
+      const existing = idx >= 0 ? tenants[idx] : null;
       const rec = {
         company_id: cid,
         composite_company_id: comp,
+        composite_user_id: $('compositeUserId').value.trim() || `${cid}:usr`,
+        company_name: $('companyName').value.trim() || comp,
         user_name: $('userName').value.trim(),
         buyer_email: $('buyerEmail').value.trim(),
         mobile: $('mobileInput').value.trim(),
         coupon_code: computeCoupon($('mobileInput').value),
-        service_status: idx >= 0 ? tenants[idx].service_status : 'active',
-        html_files: idx >= 0 ? tenants[idx].html_files : { 'index.html': '' },
-        script_js: idx >= 0 ? tenants[idx].script_js : '',
-        proxy_config: idx >= 0 ? tenants[idx].proxy_config : {}
+        service_status: existing ? existing.service_status : 'active',
+        version: existing ? (existing.version || 1) : 1,
+        html_files: existing ? existing.html_files : { [`${cid}.html`]: '' },
+        script_js: existing ? existing.script_js : '',
+        proxy_config: existing ? existing.proxy_config : {}
       };
       if (idx >= 0) tenants[idx] = rec; else tenants.push(rec);
+      persistLocal();
+      await callAdminProxy({ action: 'upsert_tenant', tenant: rec });
       renderTenantTable();
       $('tenantModal').classList.add('hidden');
       showToast(`Saved ${cid}.`);
     });
 
     $('resetStoreBtn').addEventListener('click', () => {
-      tenants = JSON.parse(JSON.stringify(DEFAULT_TENANTS));
+      tenants = cloneDefaultTenants();
+      persistLocal();
       renderTenantTable();
       showToast('Store reset.');
     });
 
-    // Inject modal
+    // Inject modal (synchronized across all 3 selects)
     function syncInject(i) {
       const t = tenants[i];
       if (!t) return;
+      ['htmlTargetSelect', 'jsTargetSelect', 'proxyTargetSelect'].forEach((id) => ($(id).value = String(i)));
       $('codeModalTitle').textContent = `Inject — ${t.company_id}`;
       $('codeModalBadge').textContent = t.composite_company_id;
+      $('codeModalVersion').textContent = `v${t.version || 1}`;
       $('htmlInjectMeta').textContent = `${t.company_id}.html`;
       $('jsInjectMeta').textContent = `${t.company_id}.script.js`;
       $('proxyInjectMeta').textContent = `${t.company_id}.proxy_config.json`;
-      $('htmlInjectBox').value = (t.html_files && t.html_files['index.html']) || '';
+      const htmlMap = t.html_files || {};
+      $('htmlInjectBox').value = htmlMap[`${t.company_id}.html`] ?? htmlMap['index.html'] ?? '';
       $('jsInjectBox').value = t.script_js || '';
       $('proxyInjectBox').value = JSON.stringify(t.proxy_config || {}, null, 2);
     }
+
     $('openInjectModalBtn').addEventListener('click', () => {
       const opts = tenants.map((t, i) => `<option value="${i}">${escapeHtml(t.composite_company_id)}</option>`).join('');
       ['htmlTargetSelect', 'jsTargetSelect', 'proxyTargetSelect'].forEach((id) => ($(id).innerHTML = opts));
       syncInject(0);
       $('codeModal').classList.remove('hidden');
     });
-    ['htmlTargetSelect', 'jsTargetSelect', 'proxyTargetSelect'].forEach((id) => $(id).addEventListener('change', (e) => syncInject(Number(e.target.value))));
+    ['htmlTargetSelect', 'jsTargetSelect', 'proxyTargetSelect'].forEach((id) =>
+      $(id).addEventListener('change', (e) => syncInject(Number(e.target.value)))
+    );
     $('closeCodeModalBtn').addEventListener('click', () => $('codeModal').classList.add('hidden'));
-    $('htmlInjectBtn').addEventListener('click', () => {
+
+    async function commitSlotInjection(slotType, slotKey, payload) {
+      const idx = Number($('htmlTargetSelect').value);
+      const t = tenants[idx];
+      if (!t) return;
+      t.version = (t.version || 1) + 1;
+      persistLocal();
+      $('codeModalVersion').textContent = `v${t.version}`;
+      await callAdminProxy({
+        action: 'inject_bundle',
+        composite_company_id: t.composite_company_id,
+        slot_type: slotType,
+        slot_key: slotKey,
+        payload,
+        version_after: t.version
+      });
+    }
+
+    $('htmlInjectBtn').addEventListener('click', async () => {
       const t = tenants[Number($('htmlTargetSelect').value)];
       if (!t) return;
-      t.html_files = { 'index.html': $('htmlInjectBox').value };
+      const slotKey = `${t.company_id}.html`;
+      t.html_files = { ...(t.html_files || {}), [slotKey]: $('htmlInjectBox').value };
+      await commitSlotInjection('html', slotKey, t.html_files);
       showToast(`HTML injected for ${t.composite_company_id}.`);
     });
-    $('jsInjectBtn').addEventListener('click', () => {
+    $('jsInjectBtn').addEventListener('click', async () => {
       const t = tenants[Number($('jsTargetSelect').value)];
       if (!t) return;
       t.script_js = $('jsInjectBox').value;
+      await commitSlotInjection('script_js', `${t.company_id}.script.js`, t.script_js);
       showToast(`script.js injected for ${t.composite_company_id}.`);
     });
-    $('proxyInjectBtn').addEventListener('click', () => {
+    $('proxyInjectBtn').addEventListener('click', async () => {
       const t = tenants[Number($('proxyTargetSelect').value)];
       if (!t) return;
       try {
         t.proxy_config = JSON.parse($('proxyInjectBox').value || '{}');
+        await commitSlotInjection('proxy_config', `${t.company_id}.proxy_config.json`, t.proxy_config);
         showToast(`Proxy config injected for ${t.composite_company_id}.`);
       } catch (_) {
         showToast('Invalid JSON.', 'error');
