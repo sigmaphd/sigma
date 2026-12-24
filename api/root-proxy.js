@@ -13,7 +13,7 @@ const supabaseUrl = String(process.env.SB_101_URL || '').trim();
 const supabaseServiceKey = String(process.env.SB_101_SEC || '').trim();
 const supabaseAnonKey = String(process.env.SB_101_PUB || '').trim();
 const postgresUrl = String(process.env.PG_101_URL || '').trim();
-
+ 
 const SESSION_SECRET = String(
     process.env.SESSION_SECRET ||
     (supabaseServiceKey ? `sigmaphd:${supabaseServiceKey}` : '') ||
