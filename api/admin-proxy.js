@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-
+ 
 const SESSION_SECRET = process.env.SESSION_SECRET || process.env.JWT_SECRET || 'change-me-in-prod';
 
 /**
