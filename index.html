@@ -564,6 +564,7 @@
 
   <script>
     const API_ENDPOINT = '/api/root-proxy';
+    const MAIL_ENDPOINT = '/api/mail-sender';
     const WORKSPACES = [
       { code: '101', status: 'active', titleEn: 'Coaching & Exam Portal', notice: '' },
       { code: '102', status: 'active', titleEn: 'Hospital & Clinic Desk', notice: '' },
@@ -574,6 +575,8 @@
     let currentUserSession = null;
     let currentSessionToken = '';
     let injectedCustomScript = null;
+    let resetChallengeToken = '';
+    let verifiedResetTicket = '';
 
     function getAuthHeaders() {
       const headers = { 'Content-Type': 'application/json' };
@@ -665,6 +668,8 @@
       const err = document.getElementById('loginError');
       select.value = WORKSPACES.some((w) => w.code === defaultCode) ? defaultCode : '101';
       err.textContent = '';
+      resetChallengeToken = '';
+      verifiedResetTicket = '';
       document.getElementById('recoveryBox').classList.add('hidden');
       document.getElementById('recoveryStatus').textContent = '';
       modal.classList.remove('hidden');
@@ -729,6 +734,8 @@
       } catch (_) {}
       currentSessionToken = '';
       currentUserSession = null;
+      resetChallengeToken = '';
+      verifiedResetTicket = '';
       applyTenantConfig(null);
       updateSessionUI();
       showNotice('Signed out.');
@@ -754,38 +761,101 @@
       openLoginModal(currentUserSession ? currentUserSession.code : (companyDropdown.value || '101'));
     });
 
-    let issuedResetCode = '';
     document.getElementById('forgotPasswordBtn').addEventListener('click', () => {
       document.getElementById('recoveryBox').classList.toggle('hidden');
       document.getElementById('recoveryStatus').textContent = '';
     });
 
-    document.getElementById('sendResetCodeBtn').addEventListener('click', () => {
-      const user = document.getElementById('loginUserInput').value.trim();
+    document.getElementById('sendResetCodeBtn').addEventListener('click', async () => {
+      const userOrEmail = document.getElementById('loginUserInput').value.trim();
+      const code = document.getElementById('loginCompanySelect').value || '101';
       const status = document.getElementById('recoveryStatus');
-      if (!user) {
-        status.textContent = 'Enter User ID or Email first.';
+
+      if (!userOrEmail || !userOrEmail.includes('@')) {
+        status.textContent = 'Enter a valid email address first.';
         return;
       }
-      issuedResetCode = String(Math.floor(100000 + Math.random() * 900000));
-      status.textContent = `Demo code: ${issuedResetCode}`;
+
+      status.textContent = 'Sending OTP email...';
+      try {
+        const res = await fetch(MAIL_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'request_reset_otp',
+            company_id: code,
+            recipient_email: userOrEmail
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.ok) {
+          status.textContent = data?.error || 'Failed to send OTP email.';
+          return;
+        }
+        resetChallengeToken = data.challenge_token || '';
+        verifiedResetTicket = '';
+        status.textContent = 'OTP sent to your email (valid 10m).';
+      } catch (err) {
+        status.textContent = err?.message || 'Network error sending OTP.';
+      }
     });
 
-    document.getElementById('applyResetBtn').addEventListener('click', () => {
-      const code = document.getElementById('resetCodeInput').value.trim();
+    document.getElementById('applyResetBtn').addEventListener('click', async () => {
+      const userOrEmail = document.getElementById('loginUserInput').value.trim();
+      const code = document.getElementById('loginCompanySelect').value || '101';
+      const otp = document.getElementById('resetCodeInput').value.trim();
       const nextPass = document.getElementById('newPasswordInput').value.trim();
       const status = document.getElementById('recoveryStatus');
-      if (!issuedResetCode || code !== issuedResetCode) {
-        status.textContent = 'Invalid reset code.';
+
+      if (!otp || !resetChallengeToken) {
+        status.textContent = 'Send and enter the 6-digit OTP first.';
         return;
       }
       if (nextPass.length < 4) {
         status.textContent = 'Use at least 4 characters.';
         return;
       }
-      document.getElementById('loginPasswordInput').value = nextPass;
-      status.textContent = 'Password updated in form.';
-      issuedResetCode = '';
+
+      status.textContent = 'Verifying OTP...';
+      try {
+        const verifyRes = await fetch(MAIL_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'verify_otp',
+            company_id: code,
+            recipient_email: userOrEmail,
+            purpose: 'password_reset',
+            otp,
+            challenge_token: resetChallengeToken
+          })
+        });
+        const verifyData = await verifyRes.json().catch(() => ({}));
+        if (!verifyRes.ok || !verifyData?.verified) {
+          status.textContent = verifyData?.error || 'OTP verification failed.';
+          return;
+        }
+
+        verifiedResetTicket = verifyData.reset_ticket || '';
+        document.getElementById('loginPasswordInput').value = nextPass;
+        resetChallengeToken = '';
+
+        await fetch(MAIL_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'send_credentials',
+            company_id: code,
+            recipient_email: userOrEmail,
+            password: nextPass,
+            reason: 'Password Reset Confirmation'
+          })
+        }).catch(() => {});
+
+        status.textContent = 'OTP verified & password updated in form.';
+      } catch (err) {
+        status.textContent = err?.message || 'Verification error.';
+      }
     });
 
     document.getElementById('userLoginForm').addEventListener('submit', async (e) => {
@@ -819,7 +889,8 @@
             action: 'login',
             company_id: code,
             user_name: user,
-            password: pass
+            password: pass,
+            reset_ticket: verifiedResetTicket || undefined
           })
         });
         const data = await res.json().catch(() => ({}));
@@ -828,6 +899,7 @@
           return;
         }
 
+        verifiedResetTicket = '';
         applyAuthenticatedPayload(data, code, user);
         closeLoginModal();
         showNotice(`Signed in to ${data.company_name || ws.titleEn} as ${data.user_name || user}.`);
