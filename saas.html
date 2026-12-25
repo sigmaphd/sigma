@@ -220,7 +220,7 @@
             <input
               id="authEmail"
               type="email"
-              value="superadmin@sigmaphd.com"
+              value="admin@sigmaphd.com"
               class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
             />
           </div>
@@ -234,7 +234,7 @@
             <input
               id="authPassword"
               type="password"
-              value="admin123"
+              value="78904"
               class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
             />
           </div>
@@ -429,11 +429,11 @@
       </div>
     </div>
 
-    <!-- 4) 3-BOX INJECT MODAL -->
+    <!-- 4) 3-BOX INJECT MODAL (INDEPENDENT PER SLOT) -->
     <div id="codeModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950">
       <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-800 bg-slate-950/95 px-4 py-3 backdrop-blur sm:px-6">
-        <div class="flex items-center gap-2">
-          <h2 id="codeModalTitle" class="text-base font-semibold text-white">Tenant Code Bundle</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="codeModalTitle" class="text-base font-semibold text-white">Tenant Inject</h2>
           <span id="codeModalBadge" class="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-emerald-300 mono"></span>
           <span id="codeModalVersion" class="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-slate-300 mono">v1</span>
         </div>
@@ -443,6 +443,7 @@
       </div>
 
       <div class="mx-auto max-w-5xl p-4 sm:p-6 space-y-5">
+        <!-- HTML Inject -->
         <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <h3 class="text-sm font-semibold text-white">HTML Inject</h3>
@@ -458,6 +459,7 @@
           </div>
         </div>
 
+        <!-- script.js Inject -->
         <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <h3 class="text-sm font-semibold text-white">script.js Inject</h3>
@@ -473,6 +475,7 @@
           </div>
         </div>
 
+        <!-- Proxy Inject -->
         <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <h3 class="text-sm font-semibold text-white">Proxy Inject</h3>
@@ -957,73 +960,127 @@
       showToast('Store reset.');
     });
 
-    // Inject modal (synchronized across all 3 selects)
-    function syncInject(i) {
-      const t = tenants[i];
-      if (!t) return;
-      ['htmlTargetSelect', 'jsTargetSelect', 'proxyTargetSelect'].forEach((id) => ($(id).value = String(i)));
-      $('codeModalTitle').textContent = `Inject — ${t.company_id}`;
-      $('codeModalBadge').textContent = t.composite_company_id;
-      $('codeModalVersion').textContent = `v${t.version || 1}`;
-      $('htmlInjectMeta').textContent = `${t.company_id}.html`;
-      $('jsInjectMeta').textContent = `${t.company_id}.script.js`;
-      $('proxyInjectMeta').textContent = `${t.company_id}.proxy_config.json`;
-      const htmlMap = t.html_files || {};
-      $('htmlInjectBox').value = htmlMap[`${t.company_id}.html`] ?? htmlMap['index.html'] ?? '';
-      $('jsInjectBox').value = t.script_js || '';
-      $('proxyInjectBox').value = JSON.stringify(t.proxy_config || {}, null, 2);
+    // 4) Independent 3-Box Inject Modal (each slot has its own composite_company_id)
+    const SLOT_CONFIG = {
+      html: {
+        selectId: 'htmlTargetSelect',
+        boxId: 'htmlInjectBox',
+        metaId: 'htmlInjectMeta',
+        label: 'HTML',
+        ext: '.html'
+      },
+      script_js: {
+        selectId: 'jsTargetSelect',
+        boxId: 'jsInjectBox',
+        metaId: 'jsInjectMeta',
+        label: 'script.js',
+        ext: '.script.js'
+      },
+      proxy_config: {
+        selectId: 'proxyTargetSelect',
+        boxId: 'proxyInjectBox',
+        metaId: 'proxyInjectMeta',
+        label: 'Proxy',
+        ext: '.proxy_config.json'
+      }
+    };
+
+    let activeInjectSlot = 'html';
+
+    function getTenantByIndex(idx) {
+      return tenants[Number(idx)] || null;
+    }
+
+    function syncInjectHeader(slotType, tenant) {
+      if (!tenant) return;
+      activeInjectSlot = slotType;
+      const cfg = SLOT_CONFIG[slotType];
+      $('codeModalTitle').textContent = `Inject — ${tenant.company_id}`;
+      $('codeModalBadge').textContent = `${tenant.composite_company_id} · ${cfg.label}`;
+      $('codeModalVersion').textContent = `v${tenant.version || 1}`;
+    }
+
+    function syncInjectSlot(slotType, idx, updateHeader = false) {
+      const tenant = getTenantByIndex(idx);
+      const cfg = SLOT_CONFIG[slotType];
+      if (!tenant || !cfg) return;
+
+      $(cfg.selectId).value = String(idx);
+      $(cfg.metaId).textContent = `${tenant.company_id}${cfg.ext}`;
+
+      if (slotType === 'html') {
+        const htmlMap = tenant.html_files || {};
+        $(cfg.boxId).value = htmlMap[`${tenant.company_id}.html`] ?? htmlMap['index.html'] ?? '';
+      } else if (slotType === 'script_js') {
+        $(cfg.boxId).value = tenant.script_js || '';
+      } else if (slotType === 'proxy_config') {
+        $(cfg.boxId).value = JSON.stringify(tenant.proxy_config || {}, null, 2);
+      }
+
+      if (updateHeader) {
+        syncInjectHeader(slotType, tenant);
+      }
     }
 
     $('openInjectModalBtn').addEventListener('click', () => {
       const opts = tenants.map((t, i) => `<option value="${i}">${escapeHtml(t.composite_company_id)}</option>`).join('');
-      ['htmlTargetSelect', 'jsTargetSelect', 'proxyTargetSelect'].forEach((id) => ($(id).innerHTML = opts));
-      syncInject(0);
+      Object.values(SLOT_CONFIG).forEach((cfg) => {
+        $(cfg.selectId).innerHTML = opts;
+      });
+      syncInjectSlot('html', 0, true);
+      syncInjectSlot('script_js', 0, false);
+      syncInjectSlot('proxy_config', 0, false);
       $('codeModal').classList.remove('hidden');
     });
-    ['htmlTargetSelect', 'jsTargetSelect', 'proxyTargetSelect'].forEach((id) =>
-      $(id).addEventListener('change', (e) => syncInject(Number(e.target.value)))
-    );
+
+    $('htmlTargetSelect').addEventListener('change', (e) => syncInjectSlot('html', e.target.value, true));
+    $('jsTargetSelect').addEventListener('change', (e) => syncInjectSlot('script_js', e.target.value, true));
+    $('proxyTargetSelect').addEventListener('change', (e) => syncInjectSlot('proxy_config', e.target.value, true));
+
     $('closeCodeModalBtn').addEventListener('click', () => $('codeModal').classList.add('hidden'));
 
-    async function commitSlotInjection(slotType, slotKey, payload) {
-      const idx = Number($('htmlTargetSelect').value);
-      const t = tenants[idx];
-      if (!t) return;
-      t.version = (t.version || 1) + 1;
+    async function commitSlotInjection(slotType, tenant, slotKey, payload) {
+      if (!tenant) return;
+      tenant.version = (tenant.version || 1) + 1;
       persistLocal();
-      $('codeModalVersion').textContent = `v${t.version}`;
+      syncInjectHeader(slotType, tenant);
       await callAdminProxy({
         action: 'inject_bundle',
-        composite_company_id: t.composite_company_id,
+        composite_company_id: tenant.composite_company_id,
         slot_type: slotType,
         slot_key: slotKey,
         payload,
-        version_after: t.version
+        version_after: tenant.version
       });
     }
 
     $('htmlInjectBtn').addEventListener('click', async () => {
-      const t = tenants[Number($('htmlTargetSelect').value)];
-      if (!t) return;
-      const slotKey = `${t.company_id}.html`;
-      t.html_files = { ...(t.html_files || {}), [slotKey]: $('htmlInjectBox').value };
-      await commitSlotInjection('html', slotKey, t.html_files);
-      showToast(`HTML injected for ${t.composite_company_id}.`);
+      const tenant = getTenantByIndex($('htmlTargetSelect').value);
+      if (!tenant) return;
+      const slotKey = `${tenant.company_id}.html`;
+      tenant.html_files = { ...(tenant.html_files || {}), [slotKey]: $('htmlInjectBox').value };
+      await commitSlotInjection('html', tenant, slotKey, tenant.html_files);
+      showToast(`HTML injected for ${tenant.composite_company_id}.`);
     });
+
     $('jsInjectBtn').addEventListener('click', async () => {
-      const t = tenants[Number($('jsTargetSelect').value)];
-      if (!t) return;
-      t.script_js = $('jsInjectBox').value;
-      await commitSlotInjection('script_js', `${t.company_id}.script.js`, t.script_js);
-      showToast(`script.js injected for ${t.composite_company_id}.`);
+      const tenant = getTenantByIndex($('jsTargetSelect').value);
+      if (!tenant) return;
+      const slotKey = `${tenant.company_id}.script.js`;
+      tenant.script_js = $('jsInjectBox').value;
+      await commitSlotInjection('script_js', tenant, slotKey, tenant.script_js);
+      showToast(`script.js injected for ${tenant.composite_company_id}.`);
     });
+
     $('proxyInjectBtn').addEventListener('click', async () => {
-      const t = tenants[Number($('proxyTargetSelect').value)];
-      if (!t) return;
+      const tenant = getTenantByIndex($('proxyTargetSelect').value);
+      if (!tenant) return;
       try {
-        t.proxy_config = JSON.parse($('proxyInjectBox').value || '{}');
-        await commitSlotInjection('proxy_config', `${t.company_id}.proxy_config.json`, t.proxy_config);
-        showToast(`Proxy config injected for ${t.composite_company_id}.`);
+        const parsed = JSON.parse($('proxyInjectBox').value || '{}');
+        const slotKey = `${tenant.company_id}.proxy_config.json`;
+        tenant.proxy_config = parsed;
+        await commitSlotInjection('proxy_config', tenant, slotKey, tenant.proxy_config);
+        showToast(`Proxy config injected for ${tenant.composite_company_id}.`);
       } catch (_) {
         showToast('Invalid JSON.', 'error');
       }
