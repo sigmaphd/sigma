@@ -1,4 +1,4 @@
-<!DOCTYPE  html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -109,7 +109,7 @@
         <div class="relative max-w-3xl space-y-5">
           <div class="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-medium text-emerald-300">
             <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-            <span>Company Goal • Isolated Multi-Company Architecture</span>
+            <span>Tenant Goal • Isolated Multi-Tenant Architecture</span>
           </div>
 
           <h1 class="text-3xl font-bold tracking-tight text-white sm:text-5xl leading-tight">
@@ -117,7 +117,7 @@
           </h1>
 
           <p class="text-sm leading-relaxed text-slate-300 sm:text-base max-w-2xl">
-            Every company runs inside its own <code class="text-emerald-300">composite_company_id</code> boundary with controlled HTML, <code class="text-sky-300">script.js</code>, and proxy rules. Open the <span class="text-white font-medium">☰</span> menu to explore modals or sign in.
+            Every tenant runs inside its own <code class="text-emerald-300">composite_tenant_id</code> boundary with controlled HTML, <code class="text-sky-300">script.js</code>, and proxy rules. Open the <span class="text-white font-medium">☰</span> menu to explore modals or sign in.
           </p>
 
           <div class="flex flex-wrap items-center gap-3 pt-2">
@@ -151,7 +151,7 @@
           <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2">
             <div class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Vision</div>
             <h3 class="text-sm font-semibold text-white">Sovereign Cloud Operations</h3>
-            <p class="text-xs leading-relaxed text-slate-300">Keep core repositories immutable while enabling fast per-company customization through a single master proxy.</p>
+            <p class="text-xs leading-relaxed text-slate-300">Keep core repositories immutable while enabling fast per-tenant customization through a single master proxy.</p>
           </div>
         </div>
       </div>
@@ -169,7 +169,7 @@
             <div class="space-y-2">
               <span class="inline-block rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">Featured</span>
               <h3 class="text-sm font-semibold text-white">SaaS Login &amp; Control</h3>
-              <p class="text-xs text-slate-300">Admin login, OTP option, tenant registry, and 3-box company slot injection.</p>
+              <p class="text-xs text-slate-300">Admin login, OTP option, tenant registry, and 3-box tenant slot injection.</p>
             </div>
             <button type="button" data-modal-trigger="loginModal" class="mt-4 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 transition">Open Login</button>
           </div>
@@ -365,8 +365,8 @@
           <table class="w-full text-left text-sm">
             <thead class="bg-slate-950/80 text-xs uppercase tracking-wider text-slate-400">
               <tr>
-                <th class="px-4 py-3">Company</th>
-                <th class="px-4 py-3">composite_company_id</th>
+                <th class="px-4 py-3">Tenant</th>
+                <th class="px-4 py-3">composite_tenant_id</th>
                 <th class="px-4 py-3">User / Email</th>
                 <th class="px-4 py-3">Coupon</th>
                 <th class="px-4 py-3">Status</th>
@@ -391,12 +391,12 @@
         <form id="tenantForm" class="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-lg space-y-5">
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label for="companyId" class="mb-1.5 block text-xs font-medium text-slate-300">company_id</label>
-              <input id="companyId" type="text" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white mono focus:border-emerald-500 focus:outline-none" />
+              <label for="tenantId" class="mb-1.5 block text-xs font-medium text-slate-300">tenant_id</label>
+              <input id="tenantId" type="text" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white mono focus:border-emerald-500 focus:outline-none" />
             </div>
             <div>
-              <label for="compositeCompanyId" class="mb-1.5 block text-xs font-medium text-slate-300">composite_company_id</label>
-              <input id="compositeCompanyId" type="text" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white mono focus:border-emerald-500 focus:outline-none" />
+              <label for="compositeTenantId" class="mb-1.5 block text-xs font-medium text-slate-300">composite_tenant_id</label>
+              <input id="compositeTenantId" type="text" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white mono focus:border-emerald-500 focus:outline-none" />
             </div>
             <div>
               <label for="compositeUserId" class="mb-1.5 block text-xs font-medium text-slate-300">composite_user_id</label>
@@ -448,7 +448,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <h3 class="text-sm font-semibold text-white">HTML Inject</h3>
             <div class="flex items-center gap-2">
-              <label for="htmlTargetSelect" class="text-xs text-slate-400">composite_company_id</label>
+              <label for="htmlTargetSelect" class="text-xs text-slate-400">composite_tenant_id</label>
               <select id="htmlTargetSelect" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-emerald-300 mono"></select>
             </div>
           </div>
@@ -464,7 +464,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <h3 class="text-sm font-semibold text-white">script.js Inject</h3>
             <div class="flex items-center gap-2">
-              <label for="jsTargetSelect" class="text-xs text-slate-400">composite_company_id</label>
+              <label for="jsTargetSelect" class="text-xs text-slate-400">composite_tenant_id</label>
               <select id="jsTargetSelect" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-sky-300 mono"></select>
             </div>
           </div>
@@ -480,7 +480,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <h3 class="text-sm font-semibold text-white">Proxy Inject</h3>
             <div class="flex items-center gap-2">
-              <label for="proxyTargetSelect" class="text-xs text-slate-400">composite_company_id</label>
+              <label for="proxyTargetSelect" class="text-xs text-slate-400">composite_tenant_id</label>
               <select id="proxyTargetSelect" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-amber-300 mono"></select>
             </div>
           </div>
@@ -500,8 +500,8 @@
 
     const DEFAULT_TENANTS = [
       {
-        company_id: '101',
-        composite_company_id: '101:cmp_alpha',
+        tenant_id: '101',
+        composite_tenant_id: '101:cmp_alpha',
         composite_user_id: '101:usr_alpha',
         company_name: 'Alpha Corp',
         user_name: 'Arif Rahman',
@@ -515,8 +515,8 @@
         proxy_config: { route: '/api/root-proxy', mode: 'strict', enabled: true }
       },
       {
-        company_id: '102',
-        composite_company_id: '102:cmp_delta',
+        tenant_id: '102',
+        composite_tenant_id: '102:cmp_delta',
         composite_user_id: '102:usr_delta',
         company_name: 'Delta Logistics',
         user_name: 'Nadia Chowdhury',
@@ -530,8 +530,8 @@
         proxy_config: { route: '/api/root-proxy', mode: 'strict', enabled: true }
       },
       {
-        company_id: '103',
-        composite_company_id: '103:cmp_omega',
+        tenant_id: '103',
+        composite_tenant_id: '103:cmp_omega',
         composite_user_id: '103:usr_omega',
         company_name: 'Omega FinTech',
         user_name: 'Tariq Hasan',
@@ -550,13 +550,27 @@
       return JSON.parse(JSON.stringify(DEFAULT_TENANTS));
     }
 
+    function normalizeTenantRecord(t) {
+      const tid = String(t.tenant_id ?? t.company_id ?? '');
+      const comp = String(t.composite_tenant_id ?? t.composite_company_id ?? `${tid}:cmp`);
+      return {
+        ...t,
+        tenant_id: tid,
+        composite_tenant_id: comp,
+        composite_user_id: t.composite_user_id || `${tid}:usr`
+      };
+    }
+
     function loadStore() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return { tenants: cloneDefaultTenants(), requireOtp: false, sessionToken: '' };
         const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed.tenants) && parsed.tenants.length
+          ? parsed.tenants.map(normalizeTenantRecord)
+          : cloneDefaultTenants();
         return {
-          tenants: Array.isArray(parsed.tenants) && parsed.tenants.length ? parsed.tenants : cloneDefaultTenants(),
+          tenants: list,
           requireOtp: Boolean(parsed.requireOtp),
           sessionToken: String(parsed.sessionToken || '')
         };
@@ -605,9 +619,9 @@
       crypto.getRandomValues(bytes);
       return Array.from(bytes, (n) => chars[n % chars.length]).join('');
     }
-    function nextCompanyId() {
+    function nextTenantId() {
       const maxNum = tenants.reduce((max, t) => {
-        const n = parseInt(String(t.company_id || '').replace(/\D/g, ''), 10);
+        const n = parseInt(String(t.tenant_id || '').replace(/\D/g, ''), 10);
         return Number.isFinite(n) && n > max ? n : max;
       }, 100);
       return String(maxNum + 1);
@@ -698,7 +712,7 @@
 
       const remote = await callAdminProxy({ action: 'list_tenants' });
       if (remote.ok && Array.isArray(remote.data?.tenants) && remote.data.tenants.length) {
-        tenants = remote.data.tenants;
+        tenants = remote.data.tenants.map(normalizeTenantRecord);
         persistLocal();
       }
       renderTenantTable();
@@ -807,7 +821,7 @@
     });
 
     // Settings & Mail Dispatch
-    async function dispatchCredentialsToMail(targetEmail, password, reason = 'password_generated', compositeCompanyId = null) {
+    async function dispatchCredentialsToMail(targetEmail, password, reason = 'password_generated', compositeTenantId = null) {
       const email = (targetEmail || authState.email || $('authEmail').value || '').trim();
       if (!email) {
         showToast('No recipient email found.', 'error');
@@ -824,7 +838,7 @@
         user_name: email.split('@')[0],
         password,
         require_otp: authState.requireOtp,
-        composite_company_id: compositeCompanyId,
+        composite_tenant_id: compositeTenantId,
         reason
       });
       if (remote.ok) {
@@ -871,10 +885,10 @@
         return `
           <tr class="hover:bg-slate-800/40">
             <td class="px-4 py-3">
-              <div class="font-medium text-white mono">${escapeHtml(t.company_id)}</div>
+              <div class="font-medium text-white mono">${escapeHtml(t.tenant_id)}</div>
               <div class="text-xs text-slate-400">${escapeHtml(t.company_name || '')}</div>
             </td>
-            <td class="px-4 py-3 text-emerald-300 mono text-xs">${escapeHtml(t.composite_company_id)}</td>
+            <td class="px-4 py-3 text-emerald-300 mono text-xs">${escapeHtml(t.composite_tenant_id)}</td>
             <td class="px-4 py-3"><div class="text-slate-200">${escapeHtml(t.user_name)}</div><div class="text-xs text-slate-400">${escapeHtml(t.buyer_email)}</div></td>
             <td class="px-4 py-3 text-xs text-slate-300 mono">${escapeHtml(t.coupon_code)}</td>
             <td class="px-4 py-3"><span class="rounded-full px-2.5 py-0.5 text-xs ${active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">${escapeHtml(t.service_status)}</span></td>
@@ -892,9 +906,9 @@
       const t = tenants[Number(btn.dataset.i)];
       if (!t) return;
       if (btn.dataset.act === 'edit') {
-        $('companyId').value = t.company_id;
-        $('compositeCompanyId').value = t.composite_company_id;
-        $('compositeUserId').value = t.composite_user_id || `${t.company_id}:usr`;
+        $('tenantId').value = t.tenant_id;
+        $('compositeTenantId').value = t.composite_tenant_id;
+        $('compositeUserId').value = t.composite_user_id || `${t.tenant_id}:usr`;
         $('companyName').value = t.company_name || '';
         $('userName').value = t.user_name;
         $('buyerEmail').value = t.buyer_email;
@@ -904,15 +918,15 @@
       } else {
         t.service_status = t.service_status === 'active' ? 'suspended' : 'active';
         persistLocal();
-        await callAdminProxy({ action: 'toggle_tenant_status', composite_company_id: t.composite_company_id, service_status: t.service_status });
+        await callAdminProxy({ action: 'toggle_tenant_status', composite_tenant_id: t.composite_tenant_id, service_status: t.service_status });
         renderTenantTable();
       }
     });
 
     $('newTenantBtn').addEventListener('click', () => {
-      const id = nextCompanyId();
-      $('companyId').value = id;
-      $('compositeCompanyId').value = `${id}:cmp_new`;
+      const id = nextTenantId();
+      $('tenantId').value = id;
+      $('compositeTenantId').value = `${id}:cmp_new`;
       $('compositeUserId').value = `${id}:usr_new`;
       $('companyName').value = '';
       $('userName').value = '';
@@ -926,14 +940,14 @@
 
     $('tenantForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const cid = $('companyId').value.trim();
-      const comp = $('compositeCompanyId').value.trim();
-      const idx = tenants.findIndex((x) => x.company_id === cid || x.composite_company_id === comp);
+      const tid = $('tenantId').value.trim();
+      const comp = $('compositeTenantId').value.trim();
+      const idx = tenants.findIndex((x) => x.tenant_id === tid || x.composite_tenant_id === comp);
       const existing = idx >= 0 ? tenants[idx] : null;
       const rec = {
-        company_id: cid,
-        composite_company_id: comp,
-        composite_user_id: $('compositeUserId').value.trim() || `${cid}:usr`,
+        tenant_id: tid,
+        composite_tenant_id: comp,
+        composite_user_id: $('compositeUserId').value.trim() || `${tid}:usr`,
         company_name: $('companyName').value.trim() || comp,
         user_name: $('userName').value.trim(),
         buyer_email: $('buyerEmail').value.trim(),
@@ -941,7 +955,7 @@
         coupon_code: computeCoupon($('mobileInput').value),
         service_status: existing ? existing.service_status : 'active',
         version: existing ? (existing.version || 1) : 1,
-        html_files: existing ? existing.html_files : { [`${cid}.html`]: '' },
+        html_files: existing ? existing.html_files : { [`${tid}.html`]: '' },
         script_js: existing ? existing.script_js : '',
         proxy_config: existing ? existing.proxy_config : {}
       };
@@ -950,7 +964,7 @@
       await callAdminProxy({ action: 'upsert_tenant', tenant: rec });
       renderTenantTable();
       $('tenantModal').classList.add('hidden');
-      showToast(`Saved ${cid}.`);
+      showToast(`Saved ${tid}.`);
     });
 
     $('resetStoreBtn').addEventListener('click', () => {
@@ -960,7 +974,7 @@
       showToast('Store reset.');
     });
 
-    // 4) Independent 3-Box Inject Modal (each slot has its own composite_company_id)
+    // 4) Independent 3-Box Inject Modal (each slot has its own composite_tenant_id)
     const SLOT_CONFIG = {
       html: {
         selectId: 'htmlTargetSelect',
@@ -995,8 +1009,8 @@
       if (!tenant) return;
       activeInjectSlot = slotType;
       const cfg = SLOT_CONFIG[slotType];
-      $('codeModalTitle').textContent = `Inject — ${tenant.company_id}`;
-      $('codeModalBadge').textContent = `${tenant.composite_company_id} · ${cfg.label}`;
+      $('codeModalTitle').textContent = `Inject — ${tenant.tenant_id}`;
+      $('codeModalBadge').textContent = `${tenant.composite_tenant_id} · ${cfg.label}`;
       $('codeModalVersion').textContent = `v${tenant.version || 1}`;
     }
 
@@ -1006,11 +1020,11 @@
       if (!tenant || !cfg) return;
 
       $(cfg.selectId).value = String(idx);
-      $(cfg.metaId).textContent = `${tenant.company_id}${cfg.ext}`;
+      $(cfg.metaId).textContent = `${tenant.tenant_id}${cfg.ext}`;
 
       if (slotType === 'html') {
         const htmlMap = tenant.html_files || {};
-        $(cfg.boxId).value = htmlMap[`${tenant.company_id}.html`] ?? htmlMap['index.html'] ?? '';
+        $(cfg.boxId).value = htmlMap[`${tenant.tenant_id}.html`] ?? htmlMap['index.html'] ?? '';
       } else if (slotType === 'script_js') {
         $(cfg.boxId).value = tenant.script_js || '';
       } else if (slotType === 'proxy_config') {
@@ -1023,7 +1037,7 @@
     }
 
     $('openInjectModalBtn').addEventListener('click', () => {
-      const opts = tenants.map((t, i) => `<option value="${i}">${escapeHtml(t.composite_company_id)}</option>`).join('');
+      const opts = tenants.map((t, i) => `<option value="${i}">${escapeHtml(t.composite_tenant_id)}</option>`).join('');
       Object.values(SLOT_CONFIG).forEach((cfg) => {
         $(cfg.selectId).innerHTML = opts;
       });
@@ -1046,7 +1060,7 @@
       syncInjectHeader(slotType, tenant);
       await callAdminProxy({
         action: 'inject_bundle',
-        composite_company_id: tenant.composite_company_id,
+        composite_tenant_id: tenant.composite_tenant_id,
         slot_type: slotType,
         slot_key: slotKey,
         payload,
@@ -1057,19 +1071,19 @@
     $('htmlInjectBtn').addEventListener('click', async () => {
       const tenant = getTenantByIndex($('htmlTargetSelect').value);
       if (!tenant) return;
-      const slotKey = `${tenant.company_id}.html`;
+      const slotKey = `${tenant.tenant_id}.html`;
       tenant.html_files = { ...(tenant.html_files || {}), [slotKey]: $('htmlInjectBox').value };
       await commitSlotInjection('html', tenant, slotKey, tenant.html_files);
-      showToast(`HTML injected for ${tenant.composite_company_id}.`);
+      showToast(`HTML injected for ${tenant.composite_tenant_id}.`);
     });
 
     $('jsInjectBtn').addEventListener('click', async () => {
       const tenant = getTenantByIndex($('jsTargetSelect').value);
       if (!tenant) return;
-      const slotKey = `${tenant.company_id}.script.js`;
+      const slotKey = `${tenant.tenant_id}.script.js`;
       tenant.script_js = $('jsInjectBox').value;
       await commitSlotInjection('script_js', tenant, slotKey, tenant.script_js);
-      showToast(`script.js injected for ${tenant.composite_company_id}.`);
+      showToast(`script.js injected for ${tenant.composite_tenant_id}.`);
     });
 
     $('proxyInjectBtn').addEventListener('click', async () => {
@@ -1077,10 +1091,10 @@
       if (!tenant) return;
       try {
         const parsed = JSON.parse($('proxyInjectBox').value || '{}');
-        const slotKey = `${tenant.company_id}.proxy_config.json`;
+        const slotKey = `${tenant.tenant_id}.proxy_config.json`;
         tenant.proxy_config = parsed;
         await commitSlotInjection('proxy_config', tenant, slotKey, tenant.proxy_config);
-        showToast(`Proxy config injected for ${tenant.composite_company_id}.`);
+        showToast(`Proxy config injected for ${tenant.composite_tenant_id}.`);
       } catch (_) {
         showToast('Invalid JSON.', 'error');
       }
