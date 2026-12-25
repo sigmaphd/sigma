@@ -542,7 +542,7 @@
             <button
               id="applyResetBtn"
               type="button"
-              class="rounded-lg bg-emerald-400 px-3 py-1 text-[11px] font-bold text-slate-950 hover:brightness-110"
+              class="rounded-lg bg-emerald-400 px-3 py-1 text-[11px] font-bold text-slate-950 hover:brightness-110 disabled:opacity-60"
             >
               Apply
             </button>
@@ -576,7 +576,6 @@
     let currentSessionToken = '';
     let injectedCustomScript = null;
     let resetChallengeToken = '';
-    let verifiedResetTicket = '';
 
     function getAuthHeaders() {
       const headers = { 'Content-Type': 'application/json' };
@@ -669,7 +668,6 @@
       select.value = WORKSPACES.some((w) => w.code === defaultCode) ? defaultCode : '101';
       err.textContent = '';
       resetChallengeToken = '';
-      verifiedResetTicket = '';
       document.getElementById('recoveryBox').classList.add('hidden');
       document.getElementById('recoveryStatus').textContent = '';
       modal.classList.remove('hidden');
@@ -735,7 +733,6 @@
       currentSessionToken = '';
       currentUserSession = null;
       resetChallengeToken = '';
-      verifiedResetTicket = '';
       applyTenantConfig(null);
       updateSessionUI();
       showNotice('Signed out.');
@@ -793,7 +790,6 @@
           return;
         }
         resetChallengeToken = data.challenge_token || '';
-        verifiedResetTicket = '';
         status.textContent = 'OTP sent to your email (valid 10m).';
       } catch (err) {
         status.textContent = err?.message || 'Network error sending OTP.';
@@ -806,17 +802,24 @@
       const otp = document.getElementById('resetCodeInput').value.trim();
       const nextPass = document.getElementById('newPasswordInput').value.trim();
       const status = document.getElementById('recoveryStatus');
+      const applyBtn = document.getElementById('applyResetBtn');
 
+      if (!userOrEmail || !userOrEmail.includes('@')) {
+        status.textContent = 'Enter a valid email address first.';
+        return;
+      }
       if (!otp || !resetChallengeToken) {
         status.textContent = 'Send and enter the 6-digit OTP first.';
         return;
       }
-      if (nextPass.length < 4) {
-        status.textContent = 'Use at least 4 characters.';
+      if (nextPass.length < 6) {
+        status.textContent = 'Use at least 6 characters.';
         return;
       }
 
+      applyBtn.disabled = true;
       status.textContent = 'Verifying OTP...';
+
       try {
         const verifyRes = await fetch(MAIL_ENDPOINT, {
           method: 'POST',
@@ -831,30 +834,39 @@
           })
         });
         const verifyData = await verifyRes.json().catch(() => ({}));
-        if (!verifyRes.ok || !verifyData?.verified) {
+        if (!verifyRes.ok || !verifyData?.verified || !verifyData?.reset_ticket) {
           status.textContent = verifyData?.error || 'OTP verification failed.';
           return;
         }
 
-        verifiedResetTicket = verifyData.reset_ticket || '';
-        document.getElementById('loginPasswordInput').value = nextPass;
-        resetChallengeToken = '';
-
-        await fetch(MAIL_ENDPOINT, {
+        status.textContent = 'Updating password...';
+        const resetRes = await fetch(API_ENDPOINT, {
           method: 'POST',
+          credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            action: 'send_credentials',
+            action: 'reset_password',
             company_id: code,
-            recipient_email: userOrEmail,
-            password: nextPass,
-            reason: 'Password Reset Confirmation'
+            email: userOrEmail,
+            new_password: nextPass,
+            reset_ticket: verifyData.reset_ticket
           })
-        }).catch(() => {});
+        });
+        const resetData = await resetRes.json().catch(() => ({}));
+        if (!resetRes.ok || !resetData?.ok) {
+          status.textContent = resetData?.error || 'Password update failed.';
+          return;
+        }
 
-        status.textContent = 'OTP verified & password updated in form.';
+        document.getElementById('loginPasswordInput').value = nextPass;
+        document.getElementById('resetCodeInput').value = '';
+        document.getElementById('newPasswordInput').value = '';
+        resetChallengeToken = '';
+        status.textContent = 'Password updated in database. Click Continue to sign in.';
       } catch (err) {
         status.textContent = err?.message || 'Verification error.';
+      } finally {
+        applyBtn.disabled = false;
       }
     });
 
@@ -889,8 +901,7 @@
             action: 'login',
             company_id: code,
             user_name: user,
-            password: pass,
-            reset_ticket: verifiedResetTicket || undefined
+            password: pass
           })
         });
         const data = await res.json().catch(() => ({}));
@@ -899,7 +910,6 @@
           return;
         }
 
-        verifiedResetTicket = '';
         applyAuthenticatedPayload(data, code, user);
         closeLoginModal();
         showNotice(`Signed in to ${data.company_name || ws.titleEn} as ${data.user_name || user}.`);
