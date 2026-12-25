@@ -1,0 +1,26 @@
+<div id="tenant101App" class="p-4 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 space-y-4">
+  <div class="flex items-center justify-between">
+    <h3 class="text-base font-semibold text-emerald-300">Company 101 — Demo Submission Form</h3>
+    <span class="text-xs text-slate-400">101:cmp_alpha</span>
+  </div>
+
+  <form id="demoForm101" class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <input id="f101_name" name="full_name" type="text" required placeholder="Full Name"
+      class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+    <input id="f101_phone" name="phone" type="text" required placeholder="Phone (017...)"
+      class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+    <input id="f101_course" name="course_code" type="text" required placeholder="Course / Ref"
+      class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+    <div class="sm:col-span-3 flex items-center gap-2">
+      <button type="submit" class="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950">
+        Submit
+      </button>
+      <span id="status101" class="text-xs text-slate-400"></span>
+    </div>
+  </form>
+
+  <div class="rounded-lg border border-slate-800 bg-slate-950 p-3">
+    <div class="text-xs font-semibold text-slate-400 mb-2">Submitted Output (101)</div>
+    <pre id="output101" class="text-xs text-emerald-300 overflow-x-auto">No submission yet.</pre>
+  </div>
+</div>
