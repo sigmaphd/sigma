@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
- 
+
 const SESSION_SECRET = process.env.SESSION_SECRET || process.env.JWT_SECRET || 'change-me-in-prod';
 
 /**
@@ -345,37 +345,99 @@ export default async function handler(req, res) {
     }
 
     if (action === 'inject_bundle') {
-      const compId = body.composite_company_id;
-      const slotType = body.slot_type;
-      const slotKey = body.slot_key;
+      const compId = String(body.composite_company_id || '').trim();
+      const slotType = String(body.slot_type || '').trim();
+      const slotKey = String(body.slot_key || '').trim();
       const versionAfter = Number(body.version_after || 1);
 
-      const patch = { version: versionAfter, updated_by: session.email };
-      if (slotType === 'html') patch.html_files = body.payload || {};
-      if (slotType === 'script_js') patch.script_js = String(body.payload || '');
-      if (slotType === 'proxy_config') patch.proxy_config = body.payload || {};
+      if (!compId) {
+        return json(res, 400, { error: 'composite_company_id is required' });
+      }
+      if (!['html', 'script_js', 'proxy_config'].includes(slotType)) {
+        return json(res, 400, { error: 'Invalid slot_type. Use html, script_js, or proxy_config' });
+      }
 
-      await sbFetch('tenant_code_bundles?on_conflict=composite_company_id', {
-        companyId,
-        method: 'POST',
-        prefer: 'resolution=merge-duplicates,return=representation',
-        body: { composite_company_id: compId, ...patch }
+      const tenantCompanyId = compId.split(':')[0] || companyId;
+
+      const existing = await sbFetch(
+        `tenant_code_bundles?composite_company_id=eq.${encodeURIComponent(compId)}&select=composite_company_id,html_files,version`,
+        { companyId: tenantCompanyId }
+      );
+
+      if (!Array.isArray(existing) || existing.length === 0) {
+        await sbFetch('tenant_code_bundles', {
+          companyId: tenantCompanyId,
+          method: 'POST',
+          body: {
+            composite_company_id: compId,
+            html_files: {},
+            script_js: '',
+            proxy_config: {},
+            version: 1,
+            updated_by: session.email
+          }
+        });
+      }
+
+      const patch = {
+        version: versionAfter,
+        updated_by: session.email
+      };
+
+      if (slotType === 'html') {
+        const currentHtml =
+          existing?.[0]?.html_files && typeof existing[0].html_files === 'object'
+            ? existing[0].html_files
+            : {};
+        const incomingHtml =
+          body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload)
+            ? body.payload
+            : { [slotKey || `${tenantCompanyId}.html`]: String(body.payload ?? '') };
+        patch.html_files = { ...currentHtml, ...incomingHtml };
+      }
+
+      if (slotType === 'script_js') {
+        patch.script_js =
+          typeof body.payload === 'string' ? body.payload : JSON.stringify(body.payload ?? '');
+      }
+
+      if (slotType === 'proxy_config') {
+        if (body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload)) {
+          patch.proxy_config = body.payload;
+        } else {
+          try {
+            patch.proxy_config = JSON.parse(String(body.payload || '{}'));
+          } catch {
+            return json(res, 400, { error: 'proxy_config payload must be valid JSON object' });
+          }
+        }
+      }
+
+      await sbFetch(`tenant_code_bundles?composite_company_id=eq.${encodeURIComponent(compId)}`, {
+        companyId: tenantCompanyId,
+        method: 'PATCH',
+        body: patch
       });
 
       await sbFetch('tenant_injection_logs', {
-        companyId,
+        companyId: tenantCompanyId,
         method: 'POST',
         body: {
           composite_company_id: compId,
           slot_type: slotType,
-          slot_key: slotKey,
+          slot_key: slotKey || slotType,
           payload_preview: JSON.stringify(body.payload ?? '').slice(0, 400),
           injected_by: session.email,
           version_after: versionAfter
         }
       });
 
-      return json(res, 200, { ok: true, version: versionAfter });
+      return json(res, 200, {
+        ok: true,
+        composite_company_id: compId,
+        slot_type: slotType,
+        version: versionAfter
+      });
     }
 
     return json(res, 400, { error: `Unknown action: ${action}` });
