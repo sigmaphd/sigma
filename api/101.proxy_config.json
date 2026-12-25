@@ -1,0 +1,8 @@
+{
+  "slot": "101.proxy_config.json",
+  "company_id": "101",
+  "composite_company_id": "101:cmp_alpha",
+  "endpoint": "/api/tenant-101-proxy",
+  "table": "tenant_101_submissions",
+  "enabled": true
+}
