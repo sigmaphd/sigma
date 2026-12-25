@@ -3,11 +3,11 @@ import crypto from 'node:crypto';
 const SESSION_SECRET = process.env.SESSION_SECRET || process.env.JWT_SECRET || 'change-me-in-prod';
 
 /**
- * Resolve Supabase URL & Secret Key dynamically by company_id (e.g., 101 -> SB_101_URL / SB_101_SEC)
- * Falls back to master/default env vars if company-specific keys are not present.
+ * Resolve Supabase URL & Secret Key dynamically by tenant_id (e.g., 101 -> SB_101_URL / SB_101_SEC)
+ * Falls back to master/default env vars if tenant-specific keys are not present.
  */
-function getTenantDbConfig(companyId = '101') {
-  const id = String(companyId || '101').replace(/\D/g, '') || '101';
+function getTenantDbConfig(tenantId = '101') {
+  const id = String(tenantId || '101').replace(/\D/g, '') || '101';
   const url = process.env[`SB_${id}_URL`] || process.env.SB_101_URL || process.env.SUPABASE_URL;
   const serviceKey =
     process.env[`SB_${id}_SEC`] ||
@@ -16,7 +16,7 @@ function getTenantDbConfig(companyId = '101') {
     process.env.SUPABASE_SECRET_KEY;
 
   if (!url || !serviceKey) {
-    throw new Error(`Missing Supabase env vars for company ${id} (SB_${id}_URL / SB_${id}_SEC)`);
+    throw new Error(`Missing Supabase env vars for tenant ${id} (SB_${id}_URL / SB_${id}_SEC)`);
   }
   return { url, serviceKey, id };
 }
@@ -48,8 +48,8 @@ function verifyToken(token) {
   return parsed;
 }
 
-async function sbFetch(path, { companyId = '101', method = 'GET', body = null, prefer = 'return=representation' } = {}) {
-  const { url, serviceKey } = getTenantDbConfig(companyId);
+async function sbFetch(path, { tenantId = '101', method = 'GET', body = null, prefer = 'return=representation' } = {}) {
+  const { url, serviceKey } = getTenantDbConfig(tenantId);
   const res = await fetch(`${url}/rest/v1/${path}`, {
     method,
     headers: {
@@ -113,11 +113,11 @@ export default async function handler(req, res) {
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
   const action = body.action;
-  // Default to company 101 (SB_101_URL / SB_101_SEC) unless another company_id is specified
-  const companyId =
-    body.company_id ||
-    body.tenant?.company_id ||
-    (body.composite_company_id ? String(body.composite_company_id).split(':')[0] : '101');
+  // Default to tenant 101 (SB_101_URL / SB_101_SEC) unless another tenant_id is specified
+  const tenantId =
+    body.tenant_id ||
+    body.tenant?.tenant_id ||
+    (body.composite_tenant_id ? String(body.composite_tenant_id).split(':')[0] : '101');
 
   const authHeader = req.headers.authorization || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
@@ -131,7 +131,7 @@ export default async function handler(req, res) {
 
       const rows = await sbFetch(
         `admin_security_settings?admin_email=eq.${encodeURIComponent(email)}&limit=1`,
-        { companyId }
+        { tenantId }
       );
       const admin = Array.isArray(rows) ? rows[0] : null;
       if (!admin) return json(res, 401, { error: 'Invalid credentials' });
@@ -143,7 +143,7 @@ export default async function handler(req, res) {
       if (admin.require_otp) {
         const otp = String(crypto.randomInt(100000, 999999));
         await sbFetch('auth_otp_challenges', {
-          companyId,
+          tenantId,
           method: 'POST',
           body: {
             target_email: email,
@@ -155,7 +155,7 @@ export default async function handler(req, res) {
         return json(res, 200, { ok: true, require_otp: true, otp_preview: otp });
       }
 
-      const session_token = signToken({ email, companyId, exp: Date.now() + 24 * 60 * 60 * 1000 });
+      const session_token = signToken({ email, tenantId, exp: Date.now() + 24 * 60 * 60 * 1000 });
       return json(res, 200, { ok: true, authenticated: true, require_otp: false, session_token });
     }
 
@@ -164,18 +164,18 @@ export default async function handler(req, res) {
       const otp = String(body.otp || '').trim();
       const rows = await sbFetch(
         `auth_otp_challenges?target_email=eq.${encodeURIComponent(email)}&purpose=eq.login&consumed_at=is.null&order=created_at.desc&limit=1`,
-        { companyId }
+        { tenantId }
       );
       const challenge = Array.isArray(rows) ? rows[0] : null;
       if (!challenge || new Date(challenge.expires_at) < new Date() || challenge.otp_hash !== sha256(otp)) {
         return json(res, 401, { error: 'Invalid or expired OTP' });
       }
       await sbFetch(`auth_otp_challenges?id=eq.${challenge.id}`, {
-        companyId,
+        tenantId,
         method: 'PATCH',
         body: { consumed_at: new Date().toISOString() }
       });
-      const session_token = signToken({ email, companyId, exp: Date.now() + 24 * 60 * 60 * 1000 });
+      const session_token = signToken({ email, tenantId, exp: Date.now() + 24 * 60 * 60 * 1000 });
       return json(res, 200, { ok: true, authenticated: true, session_token });
     }
 
@@ -183,7 +183,7 @@ export default async function handler(req, res) {
       const email = String(body.email || '').trim().toLowerCase();
       const otp = String(crypto.randomInt(100000, 999999));
       await sbFetch('auth_otp_challenges', {
-        companyId,
+        tenantId,
         method: 'POST',
         body: {
           target_email: email,
@@ -201,19 +201,19 @@ export default async function handler(req, res) {
       const newPassword = String(body.new_password || '');
       const rows = await sbFetch(
         `auth_otp_challenges?target_email=eq.${encodeURIComponent(email)}&purpose=eq.password_reset&consumed_at=is.null&order=created_at.desc&limit=1`,
-        { companyId }
+        { tenantId }
       );
       const challenge = Array.isArray(rows) ? rows[0] : null;
       if (!challenge || new Date(challenge.expires_at) < new Date() || challenge.otp_hash !== sha256(otp)) {
         return json(res, 401, { error: 'Invalid or expired reset OTP' });
       }
       await sbFetch(`auth_otp_challenges?id=eq.${challenge.id}`, {
-        companyId,
+        tenantId,
         method: 'PATCH',
         body: { consumed_at: new Date().toISOString() }
       });
       await sbFetch(`admin_security_settings?admin_email=eq.${encodeURIComponent(email)}`, {
-        companyId,
+        tenantId,
         method: 'PATCH',
         body: { password_hash: sha256(newPassword), password_updated_at: new Date().toISOString() }
       });
@@ -225,7 +225,7 @@ export default async function handler(req, res) {
       const password = String(body.password || '');
       const userName = String(body.user_name || recipient);
       const requireOtp = Boolean(body.require_otp);
-      const compositeId = body.composite_company_id || null;
+      const compositeTenantId = body.composite_tenant_id || null;
       const reason = body.reason || 'credentials';
 
       try {
@@ -237,10 +237,10 @@ export default async function handler(req, res) {
           reason
         });
         await sbFetch('credential_email_logs', {
-          companyId,
+          tenantId,
           method: 'POST',
           body: {
-            composite_company_id: compositeId,
+            composite_tenant_id: compositeTenantId,
             recipient_email: recipient,
             user_name: userName,
             require_otp: requireOtp,
@@ -252,10 +252,10 @@ export default async function handler(req, res) {
         return json(res, 200, { ok: true, message_id: messageId });
       } catch (err) {
         await sbFetch('credential_email_logs', {
-          companyId,
+          tenantId,
           method: 'POST',
           body: {
-            composite_company_id: compositeId,
+            composite_tenant_id: compositeTenantId,
             recipient_email: recipient,
             user_name: userName,
             require_otp: requireOtp,
@@ -275,7 +275,7 @@ export default async function handler(req, res) {
     if (action === 'update_security') {
       const targetEmail = String(body.email || session.email).trim().toLowerCase();
       await sbFetch(`admin_security_settings?admin_email=eq.${encodeURIComponent(targetEmail)}`, {
-        companyId,
+        tenantId,
         method: 'PATCH',
         body: { require_otp: Boolean(body.require_otp) }
       });
@@ -284,12 +284,12 @@ export default async function handler(req, res) {
 
     if (action === 'list_tenants') {
       const [tenantRows, bundleRows] = await Promise.all([
-        sbFetch('tenants?order=company_id.asc', { companyId }),
-        sbFetch('tenant_code_bundles', { companyId })
+        sbFetch('tenants?order=tenant_id.asc', { tenantId }),
+        sbFetch('tenant_code_bundles', { tenantId })
       ]);
-      const bundleMap = new Map((bundleRows || []).map((b) => [b.composite_company_id, b]));
+      const bundleMap = new Map((bundleRows || []).map((b) => [b.composite_tenant_id, b]));
       const merged = (tenantRows || []).map((t) => {
-        const b = bundleMap.get(t.composite_company_id) || {};
+        const b = bundleMap.get(t.composite_tenant_id) || {};
         return {
           ...t,
           version: b.version || 1,
@@ -303,13 +303,13 @@ export default async function handler(req, res) {
 
     if (action === 'upsert_tenant') {
       const t = body.tenant || {};
-      await sbFetch('tenants?on_conflict=composite_company_id', {
-        companyId,
+      await sbFetch('tenants?on_conflict=composite_tenant_id', {
+        tenantId,
         method: 'POST',
         prefer: 'resolution=merge-duplicates,return=representation',
         body: {
-          company_id: t.company_id,
-          composite_company_id: t.composite_company_id,
+          tenant_id: t.tenant_id,
+          composite_tenant_id: t.composite_tenant_id,
           composite_user_id: t.composite_user_id || null,
           company_name: t.company_name,
           user_name: t.user_name,
@@ -319,12 +319,12 @@ export default async function handler(req, res) {
           service_status: t.service_status || 'active'
         }
       });
-      await sbFetch('tenant_code_bundles?on_conflict=composite_company_id', {
-        companyId,
+      await sbFetch('tenant_code_bundles?on_conflict=composite_tenant_id', {
+        tenantId,
         method: 'POST',
         prefer: 'resolution=merge-duplicates,return=representation',
         body: {
-          composite_company_id: t.composite_company_id,
+          composite_tenant_id: t.composite_tenant_id,
           html_files: t.html_files || {},
           script_js: t.script_js || '',
           proxy_config: t.proxy_config || {},
@@ -336,8 +336,8 @@ export default async function handler(req, res) {
     }
 
     if (action === 'toggle_tenant_status') {
-      await sbFetch(`tenants?composite_company_id=eq.${encodeURIComponent(body.composite_company_id)}`, {
-        companyId,
+      await sbFetch(`tenants?composite_tenant_id=eq.${encodeURIComponent(body.composite_tenant_id)}`, {
+        tenantId,
         method: 'PATCH',
         body: { service_status: body.service_status }
       });
@@ -345,31 +345,31 @@ export default async function handler(req, res) {
     }
 
     if (action === 'inject_bundle') {
-      const compId = String(body.composite_company_id || '').trim();
+      const compTenantId = String(body.composite_tenant_id || '').trim();
       const slotType = String(body.slot_type || '').trim();
       const slotKey = String(body.slot_key || '').trim();
       const versionAfter = Number(body.version_after || 1);
 
-      if (!compId) {
-        return json(res, 400, { error: 'composite_company_id is required' });
+      if (!compTenantId) {
+        return json(res, 400, { error: 'composite_tenant_id is required' });
       }
       if (!['html', 'script_js', 'proxy_config'].includes(slotType)) {
         return json(res, 400, { error: 'Invalid slot_type. Use html, script_js, or proxy_config' });
       }
 
-      const tenantCompanyId = compId.split(':')[0] || companyId;
+      const targetTenantId = compTenantId.split(':')[0] || tenantId;
 
       const existing = await sbFetch(
-        `tenant_code_bundles?composite_company_id=eq.${encodeURIComponent(compId)}&select=composite_company_id,html_files,version`,
-        { companyId: tenantCompanyId }
+        `tenant_code_bundles?composite_tenant_id=eq.${encodeURIComponent(compTenantId)}&select=composite_tenant_id,html_files,version`,
+        { tenantId: targetTenantId }
       );
 
       if (!Array.isArray(existing) || existing.length === 0) {
         await sbFetch('tenant_code_bundles', {
-          companyId: tenantCompanyId,
+          tenantId: targetTenantId,
           method: 'POST',
           body: {
-            composite_company_id: compId,
+            composite_tenant_id: compTenantId,
             html_files: {},
             script_js: '',
             proxy_config: {},
@@ -392,7 +392,7 @@ export default async function handler(req, res) {
         const incomingHtml =
           body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload)
             ? body.payload
-            : { [slotKey || `${tenantCompanyId}.html`]: String(body.payload ?? '') };
+            : { [slotKey || `${targetTenantId}.html`]: String(body.payload ?? '') };
         patch.html_files = { ...currentHtml, ...incomingHtml };
       }
 
@@ -413,17 +413,17 @@ export default async function handler(req, res) {
         }
       }
 
-      await sbFetch(`tenant_code_bundles?composite_company_id=eq.${encodeURIComponent(compId)}`, {
-        companyId: tenantCompanyId,
+      await sbFetch(`tenant_code_bundles?composite_tenant_id=eq.${encodeURIComponent(compTenantId)}`, {
+        tenantId: targetTenantId,
         method: 'PATCH',
         body: patch
       });
 
       await sbFetch('tenant_injection_logs', {
-        companyId: tenantCompanyId,
+        tenantId: targetTenantId,
         method: 'POST',
         body: {
-          composite_company_id: compId,
+          composite_tenant_id: compTenantId,
           slot_type: slotType,
           slot_key: slotKey || slotType,
           payload_preview: JSON.stringify(body.payload ?? '').slice(0, 400),
@@ -434,7 +434,7 @@ export default async function handler(req, res) {
 
       return json(res, 200, {
         ok: true,
-        composite_company_id: compId,
+        composite_tenant_id: compTenantId,
         slot_type: slotType,
         version: versionAfter
       });
