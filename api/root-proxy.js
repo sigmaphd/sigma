@@ -31,7 +31,7 @@ function sha256(input) {
 
 function getSigningSecret() {
   if (SESSION_SECRET && SESSION_SECRET.length >= 16) return SESSION_SECRET;
-  const fallback = process.env.SB_101_SEC || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const fallback = process.env.SB_101_SEC || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
   if (fallback) return sha256(fallback);
   throw new Error('Missing JWT_SECRET / SESSION_SECRET');
 }
@@ -47,6 +47,7 @@ function verifyToken(token) {
   if (!token || !token.includes('.')) return null;
   const [data, sig] = token.split('.');
   if (!data || !sig) return null;
+
   const secret = getSigningSecret();
   const expected = crypto.createHmac('sha256', secret).update(data).digest('base64url');
   const a = Buffer.from(sig, 'utf8');
@@ -60,6 +61,12 @@ function verifyToken(token) {
   } catch {
     return null;
   }
+}
+
+function hashPasswordScrypt(plainPassword) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derivedHex = crypto.scryptSync(plainPassword, salt, 64).toString('hex');
+  return `scrypt$${salt}$${derivedHex}`;
 }
 
 function verifyPasswordHash(plainPassword, storedHash) {
@@ -180,7 +187,11 @@ async function sbFetch(path, { companyId = '101', method = 'GET', body = null, p
   });
   const text = await res.text();
   let data = null;
-  try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = text;
+  }
   if (!res.ok) {
     throw new Error(typeof data === 'object' && data?.message ? data.message : `Supabase HTTP ${res.status}`);
   }
@@ -306,6 +317,57 @@ export default async function handler(req, res) {
     (body.composite_company_id ? String(body.composite_company_id).split(':')[0] : '101');
 
   try {
+    if (action === 'reset_password') {
+      const email = String(body.email || body.recipient_email || '').trim().toLowerCase();
+      const newPassword = String(body.new_password || '');
+      const resetTicket = String(body.reset_ticket || '').trim();
+
+      if (!email || !resetTicket || newPassword.length < 6) {
+        return json(res, 400, { error: 'email, reset_ticket, and new_password (min 6 chars) are required.' });
+      }
+
+      const claims = verifyToken(resetTicket);
+      if (!claims || claims.purpose !== 'reset_verified' || claims.email !== email) {
+        return json(res, 401, { error: 'Invalid or expired reset ticket.' });
+      }
+
+      const accounts = await sbFetch(
+        `accounts_master?buyer_email=ilike.${encodeURIComponent(email)}&select=composite_user_id,account_status&limit=1`,
+        { companyId }
+      );
+      const account = Array.isArray(accounts) ? accounts[0] : null;
+      if (!account || account.account_status !== 'active') {
+        return json(res, 404, { error: 'Active account not found.' });
+      }
+
+      const passwordHash = hashPasswordScrypt(newPassword);
+
+      await sbFetch(
+        `accounts_master?composite_user_id=eq.${encodeURIComponent(account.composite_user_id)}`,
+        {
+          companyId,
+          method: 'PATCH',
+          prefer: 'return=minimal',
+          body: {
+            password_hash: passwordHash,
+            updated_at: new Date().toISOString()
+          }
+        }
+      );
+
+      await sbFetch(
+        `tenant_sessions?composite_user_id=eq.${encodeURIComponent(account.composite_user_id)}&revoked_at=is.null`,
+        {
+          companyId,
+          method: 'PATCH',
+          prefer: 'return=minimal',
+          body: { revoked_at: new Date().toISOString() }
+        }
+      ).catch(() => {});
+
+      return json(res, 200, { ok: true, password_updated: true });
+    }
+
     if (action === 'login') {
       const userName = String(body.user_name || body.email || '').trim().toLowerCase();
       const password = String(body.password || '');
