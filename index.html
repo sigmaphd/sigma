@@ -3,490 +3,873 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sigma PhD™ — Precision ERP & SaaS Platform</title>
+  <title>Sigma PhD — Client Workspace Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    @property --hdr-c1 {
-      syntax: '<color>';
-      inherits: false;
-      initial-value: #1e1b4b;
-    }
-    @property --hdr-c2 {
-      syntax: '<color>';
-      inherits: false;
-      initial-value: #312e81;
-    }
-    @property --hdr-c3 {
-      syntax: '<color>';
-      inherits: false;
-      initial-value: #1e3a8a;
-    }
-
     body {
-      background-color: #0b1120;
-      color: #f8fafc;
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #060b16;
+      color: #f1f5f9;
+      overflow-x: hidden;
     }
-
-    /* প্রতি ১০ মিনিট পর পর ৫টি কালারে স্মুথ ট্রানজিশন হেডার বার */
-    .sigma-header-dynamic {
-      background: linear-gradient(135deg, var(--hdr-c1), var(--hdr-c2), var(--hdr-c3));
-      transition: --hdr-c1 2.5s ease-in-out, --hdr-c2 2.5s ease-in-out, --hdr-c3 2.5s ease-in-out, border-color 2.5s ease-in-out;
+    .mesh-bg {
+      background-image:
+        radial-gradient(circle at 14% 16%, rgba(16, 185, 129, 0.22), transparent 36%),
+        radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.20), transparent 38%),
+        radial-gradient(circle at 76% 84%, rgba(245, 158, 11, 0.16), transparent 40%),
+        radial-gradient(circle at 22% 86%, rgba(217, 70, 239, 0.18), transparent 42%);
     }
-
-    /* বৃত্তাকার স্লোগান টেক্সট */
+    .glass {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(14px);
+    }
+    [data-sigma-global-header][data-theme-index="1"] {
+      border-bottom-color: rgba(56, 189, 248, 0.35);
+      box-shadow: 0 10px 30px -12px rgba(56, 189, 248, 0.28);
+    }
+    [data-sigma-global-header][data-theme-index="2"] {
+      border-bottom-color: rgba(232, 121, 249, 0.35);
+      box-shadow: 0 10px 30px -12px rgba(217, 70, 239, 0.28);
+    }
+    [data-sigma-global-header][data-theme-index="3"] {
+      border-bottom-color: rgba(251, 191, 36, 0.35);
+      box-shadow: 0 10px 30px -12px rgba(245, 158, 11, 0.28);
+    }
+    @keyframes spinSloganRing {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes pulseAura {
+      0%, 100% { opacity: 0.72; transform: scale(0.98); }
+      50% { opacity: 1; transform: scale(1.04); }
+    }
+    .sigma-orbit-wrap {
+      position: relative;
+      width: 102px;
+      height: 102px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 16px rgba(34, 211, 238, 0.38)) drop-shadow(0 10px 20px rgba(0, 0, 0, 0.8));
+    }
+    .sigma-orbit-aura {
+      position: absolute;
+      inset: 3px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(52, 211, 153, 0.42) 0%, rgba(56, 189, 248, 0.25) 50%, rgba(217, 70, 239, 0.14) 74%, transparent 100%);
+      animation: pulseAura 4.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .sigma-orbit-spinner {
+      position: absolute;
+      inset: 0;
+      animation: spinSloganRing 60s linear infinite;
+    }
     .sigma-orbit-text {
-      font-size: 6.2px;
-      font-weight: 700;
-      letter-spacing: 1.05px;
-      fill: #e2e8f0;
+      font-size: 7.4px;
+      font-weight: 800;
+      letter-spacing: 0.11em;
       text-transform: uppercase;
+      fill: #f8fafc;
     }
-
-    /* হরিজন্টাল বেসলাইন (90deg) থেকে ৩৬০০ সেকেন্ডে (১ ঘণ্টা) পূর্ণ ৩৬০° ঘূর্ণন */
+    .sigma-orbit-arrow {
+      fill: #6ee7b7;
+      filter: drop-shadow(0 0 4px rgba(110, 231, 183, 0.75));
+    }
+    .sigma-clock-ticks {
+      position: absolute;
+      inset: 11px;
+      pointer-events: none;
+    }
+    .sigma-core-frame {
+      position: absolute;
+      inset: 15px;
+      border-radius: 9999px;
+      padding: 2px;
+      background: conic-gradient(from 140deg, #34d399, #22d3ee, #c084fc, #fbbf24, #34d399);
+      box-shadow:
+        0 10px 24px -4px rgba(0, 0, 0, 0.92),
+        0 0 18px rgba(34, 211, 238, 0.45),
+        inset 0 1px 1px rgba(255, 255, 255, 0.65);
+    }
+    .sigma-core-well {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 30% 22%, rgba(56, 189, 248, 0.3), transparent 55%),
+        radial-gradient(circle at 75% 85%, rgba(217, 70, 239, 0.24), transparent 60%),
+        linear-gradient(160deg, #162238 0%, #070c17 65%, #03060d 100%);
+      box-shadow:
+        inset 0 5px 12px rgba(0, 0, 0, 0.96),
+        inset 0 -3px 8px rgba(52, 211, 153, 0.26),
+        inset 0 1px 2px rgba(255, 255, 255, 0.24);
+    }
+    .sigma-clock-hands {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    @keyframes sigmaSecondSweep {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
     @keyframes sigmaHorizontalSweep {
       from { transform: rotate(90deg); }
       to { transform: rotate(450deg); }
     }
-
-    /* ঘন্টা ও মিনিটের সংখ্যা সবসময় হরিজন্টাল/সোজা রাখার জন্য কাউন্টার-রোটেশন */
     @keyframes sigmaCounterHorizontal {
       from { transform: rotate(-90deg); }
       to { transform: rotate(-450deg); }
     }
-
-    .sigma-glyph-svg {
-      animation: sigmaHorizontalSweep 3600s linear infinite;
-      transform-origin: center;
-      overflow: visible;
+    @keyframes sigmaPulseBeat {
+      0%, 100% { filter: drop-shadow(0 0 3px rgba(251, 191, 36, 0.45)); stroke-width: 2.3; }
+      25% { filter: drop-shadow(0 0 9px rgba(52, 211, 153, 0.95)); stroke-width: 3.1; }
+      50% { filter: drop-shadow(0 0 4px rgba(103, 232, 249, 0.55)); stroke-width: 2.3; }
+      75% { filter: drop-shadow(0 0 9px rgba(251, 191, 36, 0.95)); stroke-width: 3.1; }
     }
-
+    .sigma-second-sweep {
+      transform-origin: 50px 50px;
+      animation: sigmaSecondSweep 1s linear infinite;
+    }
+    .sigma-second-pulse {
+      transform-origin: 50px 50px;
+      animation: sigmaPulseBeat 0.5s ease-in-out infinite;
+    }
+    .sigma-glyph-svg {
+      position: relative;
+      z-index: 2;
+      width: 44px;
+      height: 44px;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 9px rgba(52, 211, 153, 0.55));
+      transform-origin: center;
+      animation: sigmaHorizontalSweep 3600s linear infinite;
+      animation-delay: var(--sigma-hour-delay, 0s);
+    }
     .sigma-label-upright {
-      animation: sigmaCounterHorizontal 3600s linear infinite;
       transform-box: fill-box;
       transform-origin: center;
-      font-weight: 800;
-      fill: #f8fafc;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      animation: sigmaCounterHorizontal 3600s linear infinite;
+      animation-delay: var(--sigma-hour-delay, 0s);
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-
-  <!-- Main Global Header -->
-  <header
-    data-sigma-global-header
-    class="sigma-header-dynamic sticky top-0 z-40 w-full border-b border-white/15 shadow-lg backdrop-blur-md"
-  >
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4">
-      <!-- Brand Identity -->
-      <div class="flex items-center gap-4">
-        <!-- Main Circular Emblem (102px) -->
-        <div class="relative w-[102px] h-[102px] shrink-0 flex items-center justify-center rounded-full bg-slate-950/75 border border-white/20 shadow-[0_0_24px_rgba(168,85,247,0.35)]">
-          <svg viewBox="0 0 100 100" class="absolute inset-0 w-full h-full">
+<body class="min-h-screen mesh-bg antialiased selection:bg-emerald-400 selection:text-slate-950">
+  <header data-sigma-global-header data-theme-index="0" class="sticky top-0 z-40 border-b border-white/10 bg-slate-950/85 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
+      <a href="#top" class="flex items-center gap-3">
+        <div class="sigma-orbit-wrap" aria-hidden="true">
+          <div class="sigma-orbit-aura"></div>
+          <svg class="sigma-orbit-spinner" viewBox="0 0 100 100">
             <defs>
-              <path
-                id="sigmaTextPathHeader"
-                d="M 50, 50 m -39, 0 a 39,39 0 1,1 78,0 a 39,39 0 1,1 -78,0"
-              />
-            </defs>
-            <circle cx="50" cy="50" r="47" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="0.8" />
-            <circle cx="50" cy="50" r="32" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.7" />
-            <text class="sigma-orbit-text">
-              <textPath href="#sigmaTextPathHeader" startOffset="50%" text-anchor="middle">
-                SUSTAINABILITY • PRODUCTIVITY • RELIABILITY • VISIBILITY •
-              </textPath>
-            </text>
-          </svg>
-
-          <!-- Rotating Inner Sigma Emblem (44px) -->
-          <svg
-            viewBox="-4 -4 46 46"
-            class="sigma-glyph-svg relative z-10 w-[44px] h-[44px]"
-            aria-label="Sigma PhD Time-Synced Emblem"
-          >
-            <defs>
-              <linearGradient id="sigmaGlyphGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#a855f7" />
-                <stop offset="50%" stop-color="#3b82f6" />
-                <stop offset="100%" stop-color="#ff4d6d" />
+              <path id="sigmaSloganCircle" d="M 50, 50 m -39, 0 a 39,39 0 1,1 78,0 a 39,39 0 1,1 -78,0" />
+              <linearGradient id="sigmaRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#34d399" stop-opacity="0.75" />
+                <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#e879f9" stop-opacity="0.75" />
               </linearGradient>
             </defs>
-            <path
-              d="M 27 8 H 11 L 20.5 18 L 11 28 H 27"
-              fill="none"
-              stroke="url(#sigmaGlyphGrad)"
-              stroke-width="3.4"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-            <circle cx="27" cy="8" r="1.7" fill="#a855f7" />
-            <circle cx="27" cy="28" r="1.7" fill="#ff4d6d" />
-            <text x="34.5" y="18" font-size="6.5" text-anchor="middle" dominant-baseline="central" class="sigma-label-upright sigma-hour-text">10</text>
-            <text x="2.5" y="18" font-size="5.8" text-anchor="middle" dominant-baseline="central" class="sigma-label-upright sigma-min-text">00</text>
+            <circle cx="50" cy="50" r="46.5" fill="rgba(4, 9, 20, 0.78)" stroke="url(#sigmaRingGrad)" stroke-width="1.3" />
+            <circle cx="50" cy="50" r="31.5" fill="rgba(2, 6, 15, 0.9)" stroke="rgba(255,255,255,0.14)" stroke-width="1" />
+            <text class="sigma-orbit-text">
+              <textPath href="#sigmaSloganCircle" startOffset="1%">
+                Sustainability &#9656; Productivity &#9656; Reliability &#9656; Visuality &#9656;
+              </textPath>
+            </text>
+            <polygon class="sigma-orbit-arrow" points="89,47 93,50 89,53" />
+            <polygon class="sigma-orbit-arrow" points="47,11 50,7 53,11" />
+            <polygon class="sigma-orbit-arrow" points="11,53 7,50 11,47" />
+            <polygon class="sigma-orbit-arrow" points="53,89 50,93 47,89" />
           </svg>
+          <svg class="sigma-clock-ticks" viewBox="0 0 100 100">
+            <g stroke="rgba(226,232,240,0.35)" stroke-width="1.5" stroke-linecap="round">
+              <line x1="50" y1="2" x2="50" y2="9" />
+              <line x1="98" y1="50" x2="91" y2="50" />
+              <line x1="50" y1="98" x2="50" y2="91" />
+              <line x1="2" y1="50" x2="9" y2="50" />
+            </g>
+          </svg>
+          <div class="sigma-core-frame">
+            <div class="sigma-core-well">
+              <svg class="sigma-clock-hands" viewBox="0 0 100 100">
+                <g class="sigma-second-sweep">
+                  <line
+                    id="sigmaSecondHand"
+                    class="sigma-second-pulse"
+                    x1="50"
+                    y1="56"
+                    x2="50"
+                    y2="16"
+                    stroke="#fde68a"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                  />
+                </g>
+                <circle cx="50" cy="50" r="3.4" fill="#34d399" />
+              </svg>
+              <svg class="sigma-glyph-svg" viewBox="0 0 36 36" fill="none">
+                <defs>
+                  <linearGradient id="sigmaGlyphGrad" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#a855f7" />
+                    <stop offset="50%" stop-color="#3b82f6" />
+                    <stop offset="100%" stop-color="#ff4d6d" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M29 6.5H8.5L19.5 18L8.5 29.5H29.5"
+                  stroke="url(#sigmaGlyphGrad)"
+                  stroke-width="3.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <circle cx="29.5" cy="6.5" r="1.8" fill="#a855f7" />
+                <circle cx="29.5" cy="29.5" r="1.8" fill="#ff4d6d" />
+                <text class="sigma-hour-label sigma-label-upright" x="33.5" y="18" text-anchor="middle" dominant-baseline="central" fill="#fde68a" font-size="6.5" font-weight="800">10</text>
+                <text class="sigma-minute-label sigma-label-upright" x="3.5" y="18" text-anchor="middle" dominant-baseline="central" fill="#a5f3fc" font-size="5.8" font-weight="800">03</text>
+              </svg>
+            </div>
+          </div>
         </div>
-
-        <!-- Brand Typography -->
-        <div class="flex flex-col">
-          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-none flex items-baseline gap-1.5">
-            <span class="bg-gradient-to-r from-purple-400 via-blue-400 to-rose-400 bg-clip-text text-transparent">
-              Sigma
-            </span>
-            <span class="bg-gradient-to-r from-sky-200 via-white to-indigo-200 bg-clip-text text-transparent">
-              PhD<sup class="text-xs font-semibold text-white/80 ml-0.5">™</sup>
-            </span>
-          </h1>
-          <p class="text-[11px] sm:text-xs text-slate-200/80 tracking-wider uppercase mt-1">
-            Sustainability • Productivity • Reliability • Visibility
-          </p>
+        <div>
+          <div class="inline-flex items-start gap-0.5 text-2xl sm:text-3xl font-extrabold tracking-tight leading-none">
+            <span class="bg-gradient-to-r from-purple-400 via-blue-400 to-rose-400 bg-clip-text text-transparent">Sigma</span>
+            <span class="bg-gradient-to-r from-emerald-300 via-cyan-300 to-fuchsia-400 bg-clip-text text-transparent ml-1.5">PhD</span>
+            <sup class="text-[10px] font-bold uppercase tracking-wider text-amber-300 mt-0.5">TM</sup>
+          </div>
+          <div id="headerBrandSlogan" class="mt-1.5 w-full space-y-0.5 text-[9px] font-semibold tracking-wider leading-none text-slate-300">
+            <div class="flex items-center justify-between gap-2">
+              <span>Sustainability</span>
+              <span>Productivity</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span>Reliability</span>
+              <span>&amp; Visibility</span>
+            </div>
+          </div>
         </div>
-      </div>
+      </a>
 
-      <!-- Header Actions -->
-      <div class="flex items-center gap-3">
-        <span id="activeTenantBadge" class="hidden px-3 py-1.5 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-xs font-mono text-emerald-200"></span>
-        <button
-          id="headerAuthBtn"
-          type="button"
-          onclick="toggleLoginModal(true)"
-          class="px-4 py-2 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-sm font-semibold text-white transition"
-        >
+      <div class="flex items-center gap-2.5">
+        <a href="#mission-vision" class="hidden sm:inline-flex rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10 transition">
+          Mission &amp; Vision
+        </a>
+        <div id="sessionPill" class="hidden items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-200">
+          <span id="sessionLabel"></span>
+          <button id="signOutBtn" type="button" class="rounded-lg bg-emerald-400/20 px-2 py-0.5 text-[11px] font-bold text-emerald-100 hover:bg-emerald-400/30">
+            Sign Out
+          </button>
+        </div>
+        <button id="openLoginHeaderBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-400 via-cyan-400 to-sky-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 hover:brightness-110 transition">
           Sign In
         </button>
       </div>
     </div>
+    <div id="tenantCustomHeaderSlot" class="mx-auto max-w-7xl px-4 pb-2 sm:px-6 empty:hidden"></div>
   </header>
 
-  <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
-    <div class="rounded-2xl bg-slate-900/70 border border-white/10 p-6 sm:p-8 shadow-xl">
-      <h2 class="text-lg font-semibold text-white">Live Time-Synced Brand Status</h2>
-      <p class="text-sm text-slate-300 mt-2">
-        The Sigma (Σ) emblem rotates 360° every 1 hour (3600s / 6° per minute) from a horizontal baseline, while the hour and minute numbers counter-rotate to stay strictly horizontal. The header bar smoothly cycles through 5 gradient themes every 10 minutes.
-      </p>
-      <div class="mt-4 flex flex-wrap gap-3 text-xs font-mono text-slate-200">
-        <span id="liveClockBadge" class="px-3 py-1.5 rounded-md bg-slate-800 border border-white/10">Clock: --:--:--</span>
-        <span id="liveAngleBadge" class="px-3 py-1.5 rounded-md bg-slate-800 border border-white/10">Angle: --°</span>
-        <span id="liveThemeBadge" class="px-3 py-1.5 rounded-md bg-slate-800 border border-white/10">Header Theme: --</span>
-      </div>
+  <main id="top" class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 space-y-10">
+    <section id="mission-vision" class="relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-slate-900/95 via-[#0c1933]/95 to-[#1b1035]/95 p-6 sm:p-12 shadow-2xl">
+      <div class="pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full bg-emerald-500/20 blur-3xl"></div>
+      <div class="pointer-events-none absolute right-0 top-1/3 h-80 w-80 rounded-full bg-cyan-500/20 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-24 left-1/2 h-72 w-72 rounded-full bg-fuchsia-500/20 blur-3xl"></div>
 
-      <!-- Tenant Dispatch Status Panel -->
-      <div id="tenantStatusPanel" class="hidden mt-6 p-4 rounded-xl bg-slate-950/80 border border-purple-500/30 text-xs font-mono text-slate-200 space-y-1">
-        <div class="text-purple-300 font-semibold">Tenant Context Dispatched (sigma:tenant-authenticated)</div>
-        <div id="tenantInfoComposite"></div>
-        <div id="tenantInfoId"></div>
-        <div id="tenantInfoEmail"></div>
+      <div class="relative space-y-8">
+        <div class="max-w-3xl space-y-4">
+          <div class="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3.5 py-1 text-xs font-semibold text-cyan-200">
+            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            Sigma PhD
+          </div>
+
+          <h1 class="text-3xl font-extrabold tracking-tight text-white sm:text-5xl leading-[1.12]">
+            Purpose-built portals for
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-cyan-300 to-fuchsia-300">
+              everyday institutions.
+            </span>
+          </h1>
+
+          <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
+            Select a company from the dropdown to open its login modal.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div class="rounded-3xl border border-emerald-400/30 bg-emerald-500/10 p-6 space-y-2.5">
+            <div class="inline-flex items-center gap-2 rounded-full bg-emerald-400/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-200">
+              Mission &middot; Sustainability &amp; Productivity
+            </div>
+            <h2 class="text-xl font-bold text-white">Build Lasting Output Every Day</h2>
+            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              Keep teams moving faster without burnout by pairing sustainable workflows with focused daily execution.
+            </p>
+          </div>
+
+          <div class="rounded-3xl border border-cyan-400/30 bg-cyan-500/10 p-6 space-y-2.5">
+            <div class="inline-flex items-center gap-2 rounded-full bg-cyan-400/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-cyan-200">
+              Vision &middot; Reliability &amp; Visibility
+            </div>
+            <h2 class="text-xl font-bold text-white">Make Every Operation Clear &amp; Dependable</h2>
+            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              Deliver steady uptime and transparent status across every organization so leaders always know what matters.
+            </p>
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl border border-white/15 p-5 sm:p-6">
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
+            <div class="md:col-span-8">
+              <label for="companyDropdown" class="block text-xs font-bold uppercase tracking-wider text-cyan-200 mb-2">
+                Select Company
+              </label>
+              <select
+                id="companyDropdown"
+                class="w-full rounded-2xl border border-white/15 bg-slate-950/90 px-4 py-3.5 text-sm font-semibold text-white focus:border-emerald-400 focus:outline-none"
+              >
+                <option value="">-- Choose a company --</option>
+                <option value="101">Coaching &amp; Exam Portal</option>
+                <option value="102">Hospital &amp; Clinic Desk</option>
+                <option value="103">Personal Account Analysis (Paused)</option>
+                <option value="104">Retail &amp; Commerce Hub</option>
+              </select>
+            </div>
+            <div class="md:col-span-4">
+              <button
+                id="dropdownOpenBtn"
+                type="button"
+                class="w-full rounded-2xl bg-gradient-to-r from-emerald-400 via-cyan-400 to-fuchsia-400 px-5 py-3.5 text-sm font-extrabold text-slate-950 hover:brightness-110 transition"
+              >
+                Open Login Modal
+              </button>
+            </div>
+          </div>
+          <p id="noticeMessage" class="mt-3 text-xs sm:text-sm text-amber-300 min-h-[20px]" role="status"></p>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <section id="signedInBanner" class="hidden rounded-3xl border border-emerald-400/35 bg-emerald-500/10 p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">Active User Session</div>
+          <h2 id="bannerTitle" class="text-lg sm:text-xl font-bold text-white">Welcome back</h2>
+          <p id="bannerDetail" class="text-xs sm:text-sm text-slate-300"></p>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button id="switchCompanyBtn" type="button" class="rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20">
+            Switch Company
+          </button>
+          <button id="bannerSignOutBtn" type="button" class="rounded-xl bg-emerald-400 px-4 py-2 text-xs font-bold text-slate-950 hover:brightness-110">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- Login Modal -->
-  <div
-    id="loginModal"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
-  >
-    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-white/15 shadow-2xl p-6 relative">
-      <button
-        type="button"
-        onclick="toggleLoginModal(false)"
-        class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl leading-none"
-        aria-label="Close modal"
-      >&times;</button>
+  <footer class="border-t border-white/10 bg-slate-950/70 py-6 text-center text-xs text-slate-400">
+    <div id="tenantCustomFooterSlot" class="mx-auto max-w-7xl px-4 mb-2 empty:hidden"></div>
+    Sigma PhD &middot; Client Portal
+  </footer>
 
-      <!-- Modal Brand Header -->
-      <div class="flex items-center gap-3.5 mb-6">
-        <div class="relative w-[64px] h-[64px] shrink-0 flex items-center justify-center rounded-full bg-slate-950 border border-white/20 shadow-[0_0_18px_rgba(168,85,247,0.3)]">
-          <svg viewBox="0 0 100 100" class="absolute inset-0 w-full h-full">
-            <defs>
-              <path
-                id="sigmaTextPathModal"
-                d="M 50, 50 m -39, 0 a 39,39 0 1,1 78,0 a 39,39 0 1,1 -78,0"
-              />
-            </defs>
-            <circle cx="50" cy="50" r="47" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
-            <circle cx="50" cy="50" r="31" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.9" />
-            <text class="sigma-orbit-text">
-              <textPath href="#sigmaTextPathModal" startOffset="50%" text-anchor="middle">
-                SUSTAINABILITY • PRODUCTIVITY • RELIABILITY • VISIBILITY •
-              </textPath>
-            </text>
-          </svg>
-
-          <svg viewBox="-4 -4 46 46" class="sigma-glyph-svg relative z-10 !h-8 !w-8" aria-label="Sigma PhD Modal Emblem">
-            <defs>
-              <linearGradient id="sigmaGlyphGradModal" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#a855f7" />
-                <stop offset="50%" stop-color="#3b82f6" />
-                <stop offset="100%" stop-color="#ff4d6d" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M 27 8 H 11 L 20.5 18 L 11 28 H 27"
-              fill="none"
-              stroke="url(#sigmaGlyphGradModal)"
-              stroke-width="3.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-            <circle cx="27" cy="8" r="1.8" fill="#a855f7" />
-            <circle cx="27" cy="28" r="1.8" fill="#ff4d6d" />
-            <text x="34.5" y="18" font-size="6.5" text-anchor="middle" dominant-baseline="central" class="sigma-label-upright sigma-hour-text">10</text>
-            <text x="2.5" y="18" font-size="5.8" text-anchor="middle" dominant-baseline="central" class="sigma-label-upright sigma-min-text">00</text>
-          </svg>
+  <!-- User Login Modal -->
+  <div id="loginModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md">
+    <div class="w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-slate-900 shadow-2xl">
+      <div class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-white/10 bg-slate-950/95 px-4 py-3 backdrop-blur-xl">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="sigma-orbit-wrap !h-16 !w-16" aria-hidden="true">
+            <div class="sigma-orbit-aura"></div>
+            <svg class="sigma-orbit-spinner" viewBox="0 0 100 100">
+              <defs>
+                <path id="sigmaSloganCircleModal" d="M 50, 50 m -39, 0 a 39,39 0 1,1 78,0 a 39,39 0 1,1 -78,0" />
+                <linearGradient id="sigmaRingGradModal" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#34d399" stop-opacity="0.75" />
+                  <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.45" />
+                  <stop offset="100%" stop-color="#e879f9" stop-opacity="0.75" />
+                </linearGradient>
+              </defs>
+              <circle cx="50" cy="50" r="46.5" fill="rgba(4, 9, 20, 0.78)" stroke="url(#sigmaRingGradModal)" stroke-width="1.3" />
+              <circle cx="50" cy="50" r="31.5" fill="rgba(2, 6, 15, 0.9)" stroke="rgba(255,255,255,0.14)" stroke-width="1" />
+              <text class="sigma-orbit-text">
+                <textPath href="#sigmaSloganCircleModal" startOffset="1%">
+                  Sustainability &#9656; Productivity &#9656; Reliability &#9656; Visuality &#9656;
+                </textPath>
+              </text>
+              <polygon class="sigma-orbit-arrow" points="89,47 93,50 89,53" />
+              <polygon class="sigma-orbit-arrow" points="47,11 50,7 53,11" />
+              <polygon class="sigma-orbit-arrow" points="11,53 7,50 11,47" />
+              <polygon class="sigma-orbit-arrow" points="53,89 50,93 47,89" />
+            </svg>
+            <svg class="sigma-clock-ticks" viewBox="0 0 100 100">
+              <g stroke="rgba(226,232,240,0.35)" stroke-width="1.5" stroke-linecap="round">
+                <line x1="50" y1="2" x2="50" y2="9" />
+                <line x1="98" y1="50" x2="91" y2="50" />
+                <line x1="50" y1="98" x2="50" y2="91" />
+                <line x1="2" y1="50" x2="9" y2="50" />
+              </g>
+            </svg>
+            <div class="sigma-core-frame">
+              <div class="sigma-core-well">
+                <svg class="sigma-clock-hands" viewBox="0 0 100 100">
+                  <g class="sigma-second-sweep">
+                    <line class="sigma-second-pulse" x1="50" y1="56" x2="50" y2="16" stroke="#fde68a" stroke-width="2.4" stroke-linecap="round" />
+                  </g>
+                  <circle cx="50" cy="50" r="3.4" fill="#34d399" />
+                </svg>
+                <svg class="sigma-glyph-svg !h-8 !w-8" viewBox="0 0 36 36" fill="none">
+                  <defs>
+                    <linearGradient id="sigmaGlyphGradModal" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#a855f7" />
+                      <stop offset="50%" stop-color="#3b82f6" />
+                      <stop offset="100%" stop-color="#ff4d6d" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M29 6.5H8.5L19.5 18L8.5 29.5H29.5" stroke="url(#sigmaGlyphGradModal)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+                  <circle cx="29.5" cy="6.5" r="1.8" fill="#a855f7" />
+                  <circle cx="29.5" cy="29.5" r="1.8" fill="#ff4d6d" />
+                  <text class="sigma-hour-label sigma-label-upright" x="33.5" y="18" text-anchor="middle" dominant-baseline="central" fill="#fde68a" font-size="6.5" font-weight="800">10</text>
+                  <text class="sigma-minute-label sigma-label-upright" x="3.5" y="18" text-anchor="middle" dominant-baseline="central" fill="#a5f3fc" font-size="5.8" font-weight="800">03</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="min-w-0">
+            <div class="inline-flex items-start gap-0.5 text-lg font-extrabold tracking-tight leading-none">
+              <span class="bg-gradient-to-r from-purple-400 via-blue-400 to-rose-400 bg-clip-text text-transparent">Sigma</span>
+              <span class="bg-gradient-to-r from-emerald-300 via-cyan-300 to-fuchsia-400 bg-clip-text text-transparent ml-1">PhD</span>
+              <sup class="text-[8px] font-bold uppercase tracking-wider text-amber-300 mt-0.5">TM</sup>
+            </div>
+            <div class="mt-1 w-full space-y-0.5 text-[7.5px] font-semibold tracking-wider leading-none text-slate-300">
+              <div class="flex items-center justify-between gap-1.5">
+                <span>Sustainability</span>
+                <span>Productivity</span>
+              </div>
+              <div class="flex items-center justify-between gap-1.5">
+                <span>Reliability</span>
+                <span>&amp; Visibility</span>
+              </div>
+            </div>
+          </div>
         </div>
+        <button id="closeLoginModal" type="button" class="shrink-0 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/10">
+          Close
+        </button>
+      </div>
 
+      <div class="px-5 pt-3.5 pb-1 flex items-center justify-between">
         <div>
-          <h3 class="text-xl font-extrabold tracking-tight flex items-baseline gap-1">
-            <span class="bg-gradient-to-r from-purple-400 via-blue-400 to-rose-400 bg-clip-text text-transparent">
-              Sigma
-            </span>
-            <span class="bg-gradient-to-r from-sky-200 via-white to-indigo-200 bg-clip-text text-transparent">
-              PhD<sup class="text-[10px] font-semibold text-white/80 ml-0.5">™</sup>
-            </span>
-          </h3>
-          <p class="text-xs text-slate-400">Sign in to your workspace</p>
+          <h3 class="text-sm font-bold text-white">User Login</h3>
+          <p class="text-[11px] text-slate-400">Sign in to your workspace</p>
         </div>
       </div>
 
-      <!-- Error Alert Box -->
-      <div
-        id="loginErrorBox"
-        class="hidden mb-4 rounded-lg bg-rose-500/15 border border-rose-400/35 px-3 py-2 text-xs text-rose-200"
-      ></div>
-
-      <form id="sigmaLoginForm" class="space-y-4">
+      <form id="userLoginForm" class="px-5 pb-5 pt-2.5 space-y-4">
         <div>
-          <label for="loginUserName" class="block text-xs font-medium text-slate-300 mb-1">Username</label>
+          <label for="loginCompanySelect" class="block text-xs font-semibold text-slate-300 mb-1.5">Company</label>
+          <select
+            id="loginCompanySelect"
+            class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-emerald-400 focus:outline-none"
+          >
+            <option value="101">Coaching &amp; Exam Portal</option>
+            <option value="102">Hospital &amp; Clinic Desk</option>
+            <option value="103">Personal Account Analysis (Paused)</option>
+            <option value="104">Retail &amp; Commerce Hub</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="loginUserInput" class="block text-xs font-semibold text-slate-300 mb-1.5">User ID or Email</label>
           <input
-            id="loginUserName"
-            name="user_name"
+            id="loginUserInput"
             type="text"
             required
-            autocomplete="username"
-            placeholder="Enter user_name"
-            class="w-full rounded-lg bg-slate-950 border border-white/15 px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-400"
+            placeholder="name@company.com"
+            class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
           />
         </div>
+
+        <div class="flex items-center justify-between -my-1">
+          <span class="text-[11px] text-slate-400">Password</span>
+          <button
+            id="forgotPasswordBtn"
+            type="button"
+            class="text-[11px] font-semibold text-cyan-300 hover:text-emerald-300 transition"
+          >
+            Forgot password?
+          </button>
+        </div>
+
         <div>
-          <label for="loginPassword" class="block text-xs font-medium text-slate-300 mb-1">Password</label>
           <input
-            id="loginPassword"
-            name="password"
+            id="loginPasswordInput"
             type="password"
             required
-            autocomplete="current-password"
-            placeholder="••••••••"
-            class="w-full rounded-lg bg-slate-950 border border-white/15 px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-400"
+            placeholder="Enter password"
+            class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
           />
         </div>
+
+        <div id="recoveryBox" class="hidden rounded-2xl border border-cyan-400/25 bg-slate-950/90 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold text-cyan-200">Password Recovery</span>
+            <button
+              id="sendResetCodeBtn"
+              type="button"
+              class="rounded-lg bg-cyan-400/20 px-2.5 py-1 text-[11px] font-bold text-cyan-200 hover:bg-cyan-400/30"
+            >
+              Send Code
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input
+              id="resetCodeInput"
+              type="text"
+              placeholder="6-digit code"
+              class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+            />
+            <input
+              id="newPasswordInput"
+              type="password"
+              placeholder="New password"
+              class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+            />
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <p id="recoveryStatus" class="text-[11px] text-emerald-300 min-h-[16px]"></p>
+            <button
+              id="applyResetBtn"
+              type="button"
+              class="rounded-lg bg-emerald-400 px-3 py-1 text-[11px] font-bold text-slate-950 hover:brightness-110"
+            >
+              Apply
+            </button>
+          </div>
+        </div>
+
+        <p id="loginError" class="text-xs text-amber-300 min-h-[18px]" role="alert"></p>
+
         <button
           id="loginSubmitBtn"
           type="submit"
-          class="w-full py-2.5 rounded-lg bg-gradient-to-r from-purple-500 via-blue-500 to-rose-500 text-white font-semibold text-sm shadow-md hover:opacity-95 disabled:opacity-60 disabled:cursor-not-allowed transition"
+          class="w-full rounded-xl bg-gradient-to-r from-emerald-400 via-cyan-400 to-sky-400 px-4 py-3 text-sm font-extrabold text-slate-950 hover:brightness-110 transition disabled:opacity-60"
         >
-          Login
+          Continue
         </button>
       </form>
     </div>
   </div>
 
   <script>
-    const HEADER_THEMES = [
-      { name: 'Indigo',      c1: '#1e1b4b', c2: '#312e81', c3: '#1e3a8a' },
-      { name: 'Emerald',     c1: '#064e3b', c2: '#065f46', c3: '#0f766e' },
-      { name: 'Purple-Blue', c1: '#3b0764', c2: '#4c1d95', c3: '#1d4ed8' },
-      { name: 'Rose-Purple', c1: '#4c0519', c2: '#881337', c3: '#581c87' },
-      { name: 'Cyan-Amber',  c1: '#164e63', c2: '#155e75', c3: '#78350f' }
+    const API_ENDPOINT = '/api/root-proxy';
+    const WORKSPACES = [
+      { code: '101', status: 'active', titleEn: 'Coaching & Exam Portal', notice: '' },
+      { code: '102', status: 'active', titleEn: 'Hospital & Clinic Desk', notice: '' },
+      { code: '103', status: 'paused', titleEn: 'Personal Account Analysis', notice: 'This workspace is currently paused.' },
+      { code: '104', status: 'active', titleEn: 'Retail & Commerce Hub', notice: '' }
     ];
 
-    let lastThemeIndex = -1;
+    let currentUserSession = null;
+    let currentSessionToken = '';
+    let injectedCustomScript = null;
 
-    // ৩৬০০ সেকেন্ড (১ ঘণ্টা) সাইকেলে বর্তমান সময়ের সাথে সিগমা (Σ) ও টেক্সট সিঙ্ক করা
-    function syncSigmaHourHand() {
-      const now = new Date();
-      const elapsedInHourSec = (now.getMinutes() * 60) + now.getSeconds();
-      const delayStr = `-${elapsedInHourSec % 3600}s`;
-
-      document.querySelectorAll('.sigma-glyph-svg, .sigma-label-upright').forEach((el) => {
-        el.style.animationDelay = delayStr;
-      });
+    function getAuthHeaders() {
+      const headers = { 'Content-Type': 'application/json' };
+      if (currentSessionToken) {
+        headers.Authorization = `Bearer ${currentSessionToken}`;
+      }
+      return headers;
     }
 
-    // ঘন্টা ও মিনিটের সংখ্যা আপডেট করা
-    function updateSigmaClockLabels() {
-      const now = new Date();
-      const hour12 = now.getHours() % 12 || 12;
-      const minuteStr = String(now.getMinutes()).padStart(2, '0');
-      const secStr = String(now.getSeconds()).padStart(2, '0');
+    function applyTenantConfig(config) {
+      const header = document.querySelector('[data-sigma-global-header]');
+      const headerSlot = document.getElementById('tenantCustomHeaderSlot');
+      const footerSlot = document.getElementById('tenantCustomFooterSlot');
 
-      document.querySelectorAll('.sigma-hour-text').forEach((el) => {
-        el.textContent = String(hour12);
-      });
-      document.querySelectorAll('.sigma-min-text').forEach((el) => {
-        el.textContent = minuteStr;
-      });
+      if (!config) {
+        if (header) header.dataset.themeIndex = '0';
+        if (headerSlot) headerSlot.innerHTML = '';
+        if (footerSlot) footerSlot.innerHTML = '';
+        return;
+      }
 
-      const elapsedSec = (now.getMinutes() * 60) + now.getSeconds();
-      const sweepDeg = (elapsedSec * 0.1).toFixed(1);
-      const clockBadge = document.getElementById('liveClockBadge');
-      const angleBadge = document.getElementById('liveAngleBadge');
-      if (clockBadge) clockBadge.textContent = `Clock: ${hour12}:${minuteStr}:${secStr}`;
-      if (angleBadge) angleBadge.textContent = `Angle: +${sweepDeg}° (Total ${(90 + Number(sweepDeg)).toFixed(1)}°)`;
-    }
+      if (header && typeof config.header_theme_index !== 'undefined' && config.header_theme_index !== null) {
+        header.dataset.themeIndex = String(config.header_theme_index);
+      }
 
-    // প্রতি ১০ মিনিট পর পর ৫টি কালার গ্রেডিয়েন্টে হেডার বার পরিবর্তন
-    function cycleHeaderBarColors() {
-      const header = document.querySelector('header[data-sigma-global-header]');
-      if (!header) return;
+      if (config.brand_slogan) {
+        document.querySelectorAll('.sigma-orbit-text textPath').forEach((el) => {
+          el.textContent = `${config.brand_slogan} \u25b6 `;
+        });
+      }
 
-      const totalTenMinSlots = Math.floor(Date.now() / (10 * 60 * 1000));
-      const themeIndex = totalTenMinSlots % HEADER_THEMES.length;
+      if (headerSlot) {
+        headerSlot.innerHTML = config.custom_header_html || '';
+      }
+      if (footerSlot) {
+        footerSlot.innerHTML = config.custom_footer_html || '';
+      }
 
-      if (themeIndex !== lastThemeIndex) {
-        lastThemeIndex = themeIndex;
-        const theme = HEADER_THEMES[themeIndex];
-        header.style.setProperty('--hdr-c1', theme.c1);
-        header.style.setProperty('--hdr-c2', theme.c2);
-        header.style.setProperty('--hdr-c3', theme.c3);
-
-        const themeBadge = document.getElementById('liveThemeBadge');
-        if (themeBadge) themeBadge.textContent = `Header Theme: ${theme.name} (${themeIndex + 1}/5)`;
+      if (injectedCustomScript && injectedCustomScript.parentNode) {
+        injectedCustomScript.parentNode.removeChild(injectedCustomScript);
+        injectedCustomScript = null;
+      }
+      if (config.custom_js) {
+        const s = document.createElement('script');
+        s.textContent = config.custom_js;
+        document.body.appendChild(s);
+        injectedCustomScript = s;
       }
     }
 
-    function toggleLoginModal(show) {
+    function dispatchTenantAuthenticated(payload) {
+      window.dispatchEvent(new CustomEvent('sigma:tenant-authenticated', { detail: payload }));
+    }
+
+    function updateSessionUI() {
+      const pill = document.getElementById('sessionPill');
+      const label = document.getElementById('sessionLabel');
+      const headerBtn = document.getElementById('openLoginHeaderBtn');
+      const banner = document.getElementById('signedInBanner');
+      const bannerTitle = document.getElementById('bannerTitle');
+      const bannerDetail = document.getElementById('bannerDetail');
+
+      if (!currentUserSession) {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+        headerBtn.classList.remove('hidden');
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const ws = WORKSPACES.find((w) => w.code === String(currentUserSession.code));
+      pill.classList.remove('hidden');
+      pill.classList.add('flex');
+      label.textContent = `${currentUserSession.code} \u00b7 ${currentUserSession.user}`;
+      headerBtn.classList.add('hidden');
+
+      banner.classList.remove('hidden');
+      bannerTitle.textContent = currentUserSession.company_name || (ws ? ws.titleEn : 'Workspace');
+      bannerDetail.textContent = `Signed in as ${currentUserSession.buyer_email || currentUserSession.user} (Tenant #${currentUserSession.tenant_id ?? currentUserSession.code}).`;
+    }
+
+    function showNotice(msg) {
+      document.getElementById('noticeMessage').textContent = msg;
+    }
+
+    function openLoginModal(defaultCode = '101') {
       const modal = document.getElementById('loginModal');
-      const errorBox = document.getElementById('loginErrorBox');
-      if (!modal) return;
-      modal.classList.toggle('hidden', !show);
-      modal.classList.toggle('flex', show);
-      if (errorBox && show) {
-        errorBox.classList.add('hidden');
-        errorBox.textContent = '';
+      const select = document.getElementById('loginCompanySelect');
+      const err = document.getElementById('loginError');
+      select.value = WORKSPACES.some((w) => w.code === defaultCode) ? defaultCode : '101';
+      err.textContent = '';
+      document.getElementById('recoveryBox').classList.add('hidden');
+      document.getElementById('recoveryStatus').textContent = '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('loginUserInput').focus();
+    }
+
+    function closeLoginModal() {
+      const modal = document.getElementById('loginModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('companyDropdown').value = '';
+    }
+
+    function applyAuthenticatedPayload(data, fallbackCode = '101', fallbackUser = '') {
+      const code = String(data.company_id || fallbackCode || '101');
+      const user = data.user_name || data.buyer_email || fallbackUser;
+      currentUserSession = {
+        code,
+        user,
+        composite_user_id: data.composite_user_id || null,
+        tenant_id: data.tenant_id ?? null,
+        buyer_email: data.buyer_email || '',
+        company_name: data.company_name || '',
+        role_key: data.role_key || 'member'
+      };
+      if (data.session_token) {
+        currentSessionToken = data.session_token;
       }
+      updateSessionUI();
+      applyTenantConfig(data.config || null);
+      dispatchTenantAuthenticated(data);
     }
 
-    function showLoginError(message) {
-      const errorBox = document.getElementById('loginErrorBox');
-      if (!errorBox) return;
-      errorBox.textContent = message;
-      errorBox.classList.remove('hidden');
+    async function restoreSessionFromServer() {
+      const code = companyDropdown.value || '101';
+      try {
+        const res = await fetch(`${API_ENDPOINT}?company_id=${encodeURIComponent(code)}`, {
+          method: 'GET',
+          credentials: 'include',
+          headers: currentSessionToken ? { Authorization: `Bearer ${currentSessionToken}` } : {}
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data?.authenticated) {
+          applyAuthenticatedPayload(data, code);
+        }
+      } catch (_) {}
     }
 
-    // ১. ডাটাবেজ অথেনটিকেশন (/api/root-proxy.js) ও টেন্যান্ট ডিসপ্যাচ লজিক
-    function initSigmaAuthFlow() {
-      const loginForm = document.getElementById('sigmaLoginForm');
+    async function signOut() {
+      try {
+        await fetch(API_ENDPOINT, {
+          method: 'POST',
+          credentials: 'include',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            action: 'logout',
+            company_id: currentUserSession?.code || '101'
+          })
+        });
+      } catch (_) {}
+      currentSessionToken = '';
+      currentUserSession = null;
+      applyTenantConfig(null);
+      updateSessionUI();
+      showNotice('Signed out.');
+    }
+
+    const companyDropdown = document.getElementById('companyDropdown');
+    companyDropdown.addEventListener('change', () => {
+      const code = companyDropdown.value;
+      if (!code) return;
+      const ws = WORKSPACES.find((w) => w.code === code);
+      showNotice(ws && ws.status !== 'active' ? ws.notice : '');
+      openLoginModal(code);
+    });
+
+    document.getElementById('dropdownOpenBtn').addEventListener('click', () => {
+      openLoginModal(companyDropdown.value || '101');
+    });
+    document.getElementById('openLoginHeaderBtn').addEventListener('click', () => openLoginModal(companyDropdown.value || '101'));
+    document.getElementById('closeLoginModal').addEventListener('click', closeLoginModal);
+    document.getElementById('signOutBtn').addEventListener('click', signOut);
+    document.getElementById('bannerSignOutBtn').addEventListener('click', signOut);
+    document.getElementById('switchCompanyBtn').addEventListener('click', () => {
+      openLoginModal(currentUserSession ? currentUserSession.code : (companyDropdown.value || '101'));
+    });
+
+    let issuedResetCode = '';
+    document.getElementById('forgotPasswordBtn').addEventListener('click', () => {
+      document.getElementById('recoveryBox').classList.toggle('hidden');
+      document.getElementById('recoveryStatus').textContent = '';
+    });
+
+    document.getElementById('sendResetCodeBtn').addEventListener('click', () => {
+      const user = document.getElementById('loginUserInput').value.trim();
+      const status = document.getElementById('recoveryStatus');
+      if (!user) {
+        status.textContent = 'Enter User ID or Email first.';
+        return;
+      }
+      issuedResetCode = String(Math.floor(100000 + Math.random() * 900000));
+      status.textContent = `Demo code: ${issuedResetCode}`;
+    });
+
+    document.getElementById('applyResetBtn').addEventListener('click', () => {
+      const code = document.getElementById('resetCodeInput').value.trim();
+      const nextPass = document.getElementById('newPasswordInput').value.trim();
+      const status = document.getElementById('recoveryStatus');
+      if (!issuedResetCode || code !== issuedResetCode) {
+        status.textContent = 'Invalid reset code.';
+        return;
+      }
+      if (nextPass.length < 4) {
+        status.textContent = 'Use at least 4 characters.';
+        return;
+      }
+      document.getElementById('loginPasswordInput').value = nextPass;
+      status.textContent = 'Password updated in form.';
+      issuedResetCode = '';
+    });
+
+    document.getElementById('userLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = document.getElementById('loginCompanySelect').value;
+      const user = document.getElementById('loginUserInput').value.trim();
+      const pass = document.getElementById('loginPasswordInput').value.trim();
+      const err = document.getElementById('loginError');
       const submitBtn = document.getElementById('loginSubmitBtn');
-      const errorBox = document.getElementById('loginErrorBox');
 
-      if (!loginForm) return;
+      const ws = WORKSPACES.find((w) => w.code === code);
+      if (!ws || ws.status !== 'active') {
+        err.textContent = 'This workspace is currently paused.';
+        return;
+      }
+      if (!user || !pass) {
+        err.textContent = 'Enter both User ID/Email and Password.';
+        return;
+      }
 
-      loginForm.addEventListener('submit', async (event) => {
-        event.preventDefault();
+      err.textContent = '';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Signing in...';
 
-        const userName = document.getElementById('loginUserName')?.value.trim() || '';
-        const password = document.getElementById('loginPassword')?.value || '';
-
-        if (!userName || !password) {
-          showLoginError('Please enter both username and password.');
+      try {
+        const res = await fetch(API_ENDPOINT, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'login',
+            company_id: code,
+            user_name: user,
+            password: pass
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.ok) {
+          err.textContent = data?.error || 'Invalid credentials.';
           return;
         }
 
-        if (errorBox) {
-          errorBox.classList.add('hidden');
-          errorBox.textContent = '';
-        }
+        applyAuthenticatedPayload(data, code, user);
+        closeLoginModal();
+        showNotice(`Signed in to ${data.company_name || ws.titleEn} as ${data.user_name || user}.`);
+        document.getElementById('userLoginForm').reset();
+      } catch (networkErr) {
+        err.textContent = networkErr?.message || 'Network error while signing in.';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Continue';
+      }
+    });
 
-        if (submitBtn) {
-          submitBtn.disabled = true;
-          submitBtn.textContent = 'Verifying...';
-        }
+    updateSessionUI();
+    restoreSessionFromServer();
 
+    (function syncSigmaHourHand() {
+      try {
+        const now = new Date();
+        const elapsedInHourSec = (now.getMinutes() * 60) + now.getSeconds();
+        const delaySec = -(elapsedInHourSec % 3600);
+        document.documentElement.style.setProperty('--sigma-hour-delay', `${delaySec}s`);
+      } catch (_) {
+        document.documentElement.style.setProperty('--sigma-hour-delay', '0s');
+      }
+    })();
+
+    (function updateSigmaTimeLabels() {
+      const render = () => {
         try {
-          const authRes = await fetch('/api/root-proxy.js', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({
-              action: 'login',
-              user_name: userName,
-              password
-            })
-          });
-
-          const authData = await authRes.json().catch(() => ({}));
-
-          if (!authRes.ok || !authData.composite_user_id || !authData.tenant_id) {
-            showLoginError(authData.error || authData.message || 'Invalid credentials or missing tenant mapping.');
-            return;
-          }
-
-          // ২. সফল অথেনটিকেশনের পর টেন্যান্ট কন্টেক্সট ডিসপ্যাচ করা
-          window.dispatchEvent(new CustomEvent('sigma:tenant-authenticated', {
-            detail: {
-              composite_user_id: authData.composite_user_id,
-              tenant_id: authData.tenant_id,
-              buyer_email: authData.buyer_email || ''
-            }
-          }));
-
-          loginForm.reset();
-          toggleLoginModal(false);
-        } catch (err) {
-          showLoginError('Network error while connecting to authentication server.');
-        } finally {
-          if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'Login';
-          }
+          const now = new Date();
+          const hour12 = now.getHours() % 12 || 12;
+          const minuteStr = String(now.getMinutes()).padStart(2, '0');
+          document.querySelectorAll('.sigma-hour-label').forEach((el) => { el.textContent = String(hour12); });
+          document.querySelectorAll('.sigma-minute-label').forEach((el) => { el.textContent = minuteStr; });
+        } catch (_) {
+          document.querySelectorAll('.sigma-hour-label').forEach((el) => { el.textContent = '10'; });
+          document.querySelectorAll('.sigma-minute-label').forEach((el) => { el.textContent = '01'; });
         }
-      });
-    }
-
-    // ৩. টেন্যান্ট অথেনটিকেটেড ইভেন্ট লিসেনার (iframe/dashboard/config সিঙ্কের জন্য)
-    window.addEventListener('sigma:tenant-authenticated', (event) => {
-      const { composite_user_id, tenant_id, buyer_email } = event.detail || {};
-
-      const badge = document.getElementById('activeTenantBadge');
-      const authBtn = document.getElementById('headerAuthBtn');
-      const panel = document.getElementById('tenantStatusPanel');
-
-      if (badge) {
-        badge.textContent = `Tenant: ${tenant_id}`;
-        badge.classList.remove('hidden');
-      }
-      if (authBtn) {
-        authBtn.textContent = 'Switch Account';
-      }
-      if (panel) {
-        panel.classList.remove('hidden');
-        document.getElementById('tenantInfoComposite').textContent = `composite_user_id: ${composite_user_id}`;
-        document.getElementById('tenantInfoId').textContent = `tenant_id: ${tenant_id}`;
-        document.getElementById('tenantInfoEmail').textContent = `buyer_email: ${buyer_email || 'N/A'}`;
-      }
-
-      // প্রয়োজনে dashboard.html বা অন্যান্য iframe-এ সেশন ডেটা পাঠান
-      document.querySelectorAll('iframe').forEach((frame) => {
-        frame.contentWindow?.postMessage({
-          type: 'sigma:tenant-authenticated',
-          payload: { composite_user_id, tenant_id, buyer_email }
-        }, window.location.origin);
-      });
-    });
-
-    // পেজ লোড হলে সবকিছু চালু করা
-    document.addEventListener('DOMContentLoaded', () => {
-      syncSigmaHourHand();
-      updateSigmaClockLabels();
-      cycleHeaderBarColors();
-      initSigmaAuthFlow();
-
-      setInterval(() => {
-        updateSigmaClockLabels();
-        cycleHeaderBarColors();
-      }, 1000);
-    });
+      };
+      render();
+      setInterval(render, 10000);
+    })();
   </script>
 </body>
 </html>
