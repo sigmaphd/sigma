@@ -1,1396 +1,492 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-Content-Type-Options" content="nosniff">
-    <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta http-equiv="Content-Security-Policy" content="default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; script-src * 'unsafe-inline' 'unsafe-eval' blob:; style-src * 'unsafe-inline'; img-src * data: blob:; font-src * data:; connect-src *; frame-src *;">
-    <title>Sigma PhD™</title>
-    <script>
-        window.SIGMAPHD_PAYMENT_SMS_ROUTES = {
-            primary: '/api/submit-payment-sms',
-            candidates: [
-                '/api/submit-payment-sms',
-                '/api/root-proxy',
-                '/api/submitPaymentSMS',
-                '/api/sms'
-            ],
-            emailSenderEndpoint: '/api/email-sender'
-        };
-    </script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sigma PhD™ — Precision ERP & SaaS Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @property --hdr-c1 {
+      syntax: '<color>';
+      inherits: false;
+      initial-value: #1e1b4b;
+    }
+    @property --hdr-c2 {
+      syntax: '<color>';
+      inherits: false;
+      initial-value: #312e81;
+    }
+    @property --hdr-c3 {
+      syntax: '<color>';
+      inherits: false;
+      initial-value: #1e3a8a;
+    }
 
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        bgMain: '#07090d',
-                        cardBg: '#131822',
-                        innerDark: '#080a0f',
-                        accentGreen: '#0fa968',
-                        accentOrange: '#f59e0b',
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'Hind Siliguri', 'sans-serif'],
-                        bengali: ['Hind Siliguri', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
+    body {
+      background-color: #0b1120;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
 
-    <style>
-        body {
-            font-family: 'Inter', 'Hind Siliguri', sans-serif;
-            background-color: #07090d;
-            color: #e2e8f0;
-            user-select: none;
-        }
-        body.modal-isolated-mode {
-            overflow: hidden !important;
-            padding: 0 !important;
-        }
-        .gradient-text {
-            background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .buy-btn-gradient {
-            background: linear-gradient(90deg, #f59e0b 0%, #f43f5e 50%, #ec4899 100%);
-            transition: all 0.3s ease;
-        }
-        .buy-btn-gradient:hover {
-            opacity: 0.95;
-            transform: translateY(-1px);
-        }
-        .fade-submit-btn {
-            opacity: 0;
-            transform: translateY(4px);
-            transition: opacity 0.5s ease, transform 0.5s ease;
-        }
-        .fade-submit-btn.is-visible {
-            opacity: 1;
-            transform: translateY(0);
-        }
-        ::-webkit-scrollbar { width: 5px; }
-        ::-webkit-scrollbar-track { background: #0d1117; }
-        ::-webkit-scrollbar-thumb { background: #1f293d; border-radius: 10px; }
-        #accountsFrame {
-            width: 100%;
-            min-height: 76px;
-            border: 0;
-            border-radius: 1.25rem;
-            background: transparent;
-            display: block;
-        }
-        #dashboardFrame {
-            width: 100%;
-            min-height: 780px;
-            border: 0;
-            border-radius: 1.25rem;
-            background: transparent;
-            display: block;
-        }
-        @media print {
-            body * { visibility: hidden; }
-            #a4MemoPrintArea, #a4MemoPrintArea * { visibility: visible; }
-            #a4MemoPrintArea {
-                position: fixed; left: 0; top: 0; width: 210mm; min-height: 297mm;
-                margin: 0; padding: 15mm; background: white !important; color: black !important; box-shadow: none !important; z-index: 9999;
-            }
-        }
-    </style>
+    /* প্রতি ১০ মিনিট পর পর ৫টি কালারে স্মুথ ট্রানজিশন হেডার বার */
+    .sigma-header-dynamic {
+      background: linear-gradient(135deg, var(--hdr-c1), var(--hdr-c2), var(--hdr-c3));
+      transition: --hdr-c1 2.5s ease-in-out, --hdr-c2 2.5s ease-in-out, --hdr-c3 2.5s ease-in-out, border-color 2.5s ease-in-out;
+    }
+
+    /* বৃত্তাকার স্লোগান টেক্সট */
+    .sigma-orbit-text {
+      font-size: 6.2px;
+      font-weight: 700;
+      letter-spacing: 1.05px;
+      fill: #e2e8f0;
+      text-transform: uppercase;
+    }
+
+    /* হরিজন্টাল বেসলাইন (90deg) থেকে ৩৬০০ সেকেন্ডে (১ ঘণ্টা) পূর্ণ ৩৬০° ঘূর্ণন */
+    @keyframes sigmaHorizontalSweep {
+      from { transform: rotate(90deg); }
+      to { transform: rotate(450deg); }
+    }
+
+    /* ঘন্টা ও মিনিটের সংখ্যা সবসময় হরিজন্টাল/সোজা রাখার জন্য কাউন্টার-রোটেশন */
+    @keyframes sigmaCounterHorizontal {
+      from { transform: rotate(-90deg); }
+      to { transform: rotate(-450deg); }
+    }
+
+    .sigma-glyph-svg {
+      animation: sigmaHorizontalSweep 3600s linear infinite;
+      transform-origin: center;
+      overflow: visible;
+    }
+
+    .sigma-label-upright {
+      animation: sigmaCounterHorizontal 3600s linear infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+      font-weight: 800;
+      fill: #f8fafc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-start p-2 sm:p-4 bg-slate-950">
+<body class="min-h-screen flex flex-col">
 
-    <!-- Toast Notification -->
-    <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[120] w-11/12 max-w-md bg-emerald-600 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center justify-between text-sm font-medium transition-all duration-300">
-        <span id="toast-text">Action successful!</span>
-        <button type="button" onclick="hideToast()" class="text-white hover:text-emerald-200 ml-2">
-            <i class="fa-solid fa-xmark text-base"></i>
+  <!-- Main Global Header -->
+  <header
+    data-sigma-global-header
+    class="sigma-header-dynamic sticky top-0 z-40 w-full border-b border-white/15 shadow-lg backdrop-blur-md"
+  >
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-4">
+        <!-- Main Circular Emblem (102px) -->
+        <div class="relative w-[102px] h-[102px] shrink-0 flex items-center justify-center rounded-full bg-slate-950/75 border border-white/20 shadow-[0_0_24px_rgba(168,85,247,0.35)]">
+          <svg viewBox="0 0 100 100" class="absolute inset-0 w-full h-full">
+            <defs>
+              <path
+                id="sigmaTextPathHeader"
+                d="M 50, 50 m -39, 0 a 39,39 0 1,1 78,0 a 39,39 0 1,1 -78,0"
+              />
+            </defs>
+            <circle cx="50" cy="50" r="47" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="0.8" />
+            <circle cx="50" cy="50" r="32" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.7" />
+            <text class="sigma-orbit-text">
+              <textPath href="#sigmaTextPathHeader" startOffset="50%" text-anchor="middle">
+                SUSTAINABILITY • PRODUCTIVITY • RELIABILITY • VISIBILITY •
+              </textPath>
+            </text>
+          </svg>
+
+          <!-- Rotating Inner Sigma Emblem (44px) -->
+          <svg
+            viewBox="-4 -4 46 46"
+            class="sigma-glyph-svg relative z-10 w-[44px] h-[44px]"
+            aria-label="Sigma PhD Time-Synced Emblem"
+          >
+            <defs>
+              <linearGradient id="sigmaGlyphGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#a855f7" />
+                <stop offset="50%" stop-color="#3b82f6" />
+                <stop offset="100%" stop-color="#ff4d6d" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M 27 8 H 11 L 20.5 18 L 11 28 H 27"
+              fill="none"
+              stroke="url(#sigmaGlyphGrad)"
+              stroke-width="3.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <circle cx="27" cy="8" r="1.7" fill="#a855f7" />
+            <circle cx="27" cy="28" r="1.7" fill="#ff4d6d" />
+            <text x="34.5" y="18" font-size="6.5" text-anchor="middle" dominant-baseline="central" class="sigma-label-upright sigma-hour-text">10</text>
+            <text x="2.5" y="18" font-size="5.8" text-anchor="middle" dominant-baseline="central" class="sigma-label-upright sigma-min-text">00</text>
+          </svg>
+        </div>
+
+        <!-- Brand Typography -->
+        <div class="flex flex-col">
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-none flex items-baseline gap-1.5">
+            <span class="bg-gradient-to-r from-purple-400 via-blue-400 to-rose-400 bg-clip-text text-transparent">
+              Sigma
+            </span>
+            <span class="bg-gradient-to-r from-sky-200 via-white to-indigo-200 bg-clip-text text-transparent">
+              PhD<sup class="text-xs font-semibold text-white/80 ml-0.5">™</sup>
+            </span>
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-200/80 tracking-wider uppercase mt-1">
+            Sustainability • Productivity • Reliability • Visibility
+          </p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-3">
+        <span id="activeTenantBadge" class="hidden px-3 py-1.5 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-xs font-mono text-emerald-200"></span>
+        <button
+          id="headerAuthBtn"
+          type="button"
+          onclick="toggleLoginModal(true)"
+          class="px-4 py-2 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-sm font-semibold text-white transition"
+        >
+          Sign In
         </button>
+      </div>
     </div>
+  </header>
 
-    <!-- ================= PAGE 1: LOGIN & LANDING ================= -->
-    <div id="page1" class="w-full max-w-md mx-auto space-y-4 my-auto py-4">
-        <div class="bg-[#131822] rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-800/80 relative overflow-hidden">
-            <div class="flex items-start justify-between mb-5">
-                <div>
-                    <h1 class="text-2xl font-extrabold text-white tracking-tight"></h1>
-                    <p class="font-bengali text-emerald-400 font-semibold text-sm mt-0.5 tracking-wide"></p>
-                </div>
-                <div class="text-right">
-                    <span class="gradient-text font-black text-lg italic tracking-wider block">Sigma PhD™</span>
-                </div>
-            </div>
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="rounded-2xl bg-slate-900/70 border border-white/10 p-6 sm:p-8 shadow-xl">
+      <h2 class="text-lg font-semibold text-white">Live Time-Synced Brand Status</h2>
+      <p class="text-sm text-slate-300 mt-2">
+        The Sigma (Σ) emblem rotates 360° every 1 hour (3600s / 6° per minute) from a horizontal baseline, while the hour and minute numbers counter-rotate to stay strictly horizontal. The header bar smoothly cycles through 5 gradient themes every 10 minutes.
+      </p>
+      <div class="mt-4 flex flex-wrap gap-3 text-xs font-mono text-slate-200">
+        <span id="liveClockBadge" class="px-3 py-1.5 rounded-md bg-slate-800 border border-white/10">Clock: --:--:--</span>
+        <span id="liveAngleBadge" class="px-3 py-1.5 rounded-md bg-slate-800 border border-white/10">Angle: --°</span>
+        <span id="liveThemeBadge" class="px-3 py-1.5 rounded-md bg-slate-800 border border-white/10">Header Theme: --</span>
+      </div>
 
-            <form onsubmit="handleMainSignIn(event)" class="space-y-4" autocomplete="off">
-                <div>
-                    <input type="text" id="mainUserName" required maxlength="64" pattern="[A-Za-z0-9_@.-]+" autocomplete="username" placeholder="Enter user_name"
-                        class="w-full bg-[#080a0f] border border-slate-700/60 rounded-2xl py-3 px-4 text-emerald-400 font-medium tracking-wide focus:outline-none focus:border-emerald-500 transition-all text-sm">
-                </div>
-                <div>
-                    <input type="password" id="mainUserPassword" required minlength="4" maxlength="128" autocomplete="current-password" placeholder="Enter Password"
-                        class="w-full bg-[#080a0f] border border-slate-700/60 rounded-2xl py-3 px-4 text-emerald-400 font-medium tracking-widest focus:outline-none focus:border-emerald-500 transition-all text-sm">
-                </div>
-
-                <div class="grid grid-cols-2 gap-2.5 mt-2">
-                    <button type="submit"
-                        class="w-full bg-[#0fa968] hover:bg-[#0c8e57] text-slate-950 font-bold py-3.5 px-3 rounded-2xl flex items-center justify-center space-x-1.5 transition-all active:scale-95 shadow-lg shadow-emerald-900/20 text-sm sm:text-base cursor-pointer">
-                        <span>Sign In</span>
-                        <i class="fa-solid fa-arrow-right text-xs sm:text-sm"></i>
-                    </button>
-
-                    <button type="button" onclick="openForgotPasswordModal()"
-                        class="w-full bg-[#1a2130] hover:bg-slate-800 text-amber-400 border border-amber-500/30 font-bold py-3.5 px-3 rounded-2xl flex items-center justify-center space-x-1.5 transition-all active:scale-95 text-xs sm:text-sm cursor-pointer">
-                        <i class="fa-solid fa-key"></i>
-                        <span>Forgot Password?</span>
-                    </button>
-                </div>
-            </form>
-
-            <div class="my-4 border-t border-slate-800"></div>
-
-            <button type="button" onclick="openBuyLicenseLandingModal()"
-                class="w-full buy-btn-gradient text-slate-950 font-extrabold py-3.5 px-4 rounded-2xl flex items-center justify-center space-x-2 shadow-lg active:scale-95 text-base cursor-pointer">
-                <i class="fa-solid fa-credit-card text-base text-slate-900"></i>
-                <span>Buy New ID</span>
-            </button>
-
-            <section aria-label="Public Policy and Terms and Conditions"
-                class="mt-4 bg-[#080a0f] border border-slate-800/90 rounded-2xl p-3.5 text-[11px] text-slate-300 space-y-2.5 leading-relaxed">
-                <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
-                    <span class="font-bold text-emerald-400 uppercase tracking-wider text-[10px]">
-                        Public Policy &amp; Terms and Conditions
-                    </span>
-                    <span class="text-[10px] text-slate-400 font-mono">Sigma PhD™</span>
-                </div>
-
-                <div class="space-y-1">
-                    <p class="font-semibold text-white">1. Purpose &amp; Ledger Scope</p>
-                    <p class="text-slate-400">
-                        This platform provides an organized financial ledger for individuals and businesses to record monthly income, expenses, investments, receivables, payables, daily spending logs, and cash memo summaries.
-                    </p>
-                </div>
-
-                <div class="space-y-1">
-                    <p class="font-semibold text-white">2. Income, Expense, Investment &amp; Credit Policy</p>
-                    <ul class="list-disc pl-4 space-y-1 text-slate-400">
-                        <li><strong class="text-slate-200">Income &amp; Expenses:</strong> Incoming earnings and daily/monthly paid expenses are tracked date-wise to calculate periodic cash flow and net surplus.</li>
-                        <li><strong class="text-slate-200">Investments:</strong> Capital allocations and savings/investments are recorded separately from operational expenses so true spending remains clear.</li>
-                        <li><strong class="text-slate-200">Receivables &amp; Payables:</strong> Loans and credit items remain marked as <em>Due</em> until settled with a settlement date and any extra adjustment amount, preventing false income or expense spikes.</li>
-                    </ul>
-                </div>
-
-                <div class="space-y-1">
-                    <p class="font-semibold text-white">3. Account Validity, Accuracy &amp; Communications</p>
-                    <ul class="list-disc pl-4 space-y-1 text-slate-400">
-                        <li>Users are responsible for accurate ledger entries and maintaining active license validity; expired accounts may require renewal or approval before full access.</li>
-                        <li>Account and recovery emails are sent strictly as transactional notifications to registered users—never unsolicited bulk marketing.</li>
-                    </ul>
-                </div>
-            </section>
-        </div>
+      <!-- Tenant Dispatch Status Panel -->
+      <div id="tenantStatusPanel" class="hidden mt-6 p-4 rounded-xl bg-slate-950/80 border border-purple-500/30 text-xs font-mono text-slate-200 space-y-1">
+        <div class="text-purple-300 font-semibold">Tenant Context Dispatched (sigma:tenant-authenticated)</div>
+        <div id="tenantInfoComposite"></div>
+        <div id="tenantInfoId"></div>
+        <div id="tenantInfoEmail"></div>
+      </div>
     </div>
+  </main>
 
-    <!-- ================= PAGE 2: HOME SHELL ================= -->
-    <div id="page2" class="hidden w-full max-w-3xl mx-auto space-y-4 py-2">
-        <span id="currentLoggedInUser" class="hidden"></span>
+  <!-- Login Modal -->
+  <div
+    id="loginModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
+  >
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-white/15 shadow-2xl p-6 relative">
+      <button
+        type="button"
+        onclick="toggleLoginModal(false)"
+        class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl leading-none"
+        aria-label="Close modal"
+      >&times;</button>
 
-        <div id="accountsIframeSection" class="bg-[#131822]/70 border border-slate-800/80 rounded-3xl p-1.5 sm:p-2 shadow-2xl overflow-hidden">
-            <iframe
-                id="accountsFrame"
-                src="accounts.html"
-                title="User Account & Devices"
-                sandbox="allow-scripts allow-same-origin allow-forms"
-                loading="eager"></iframe>
+      <!-- Modal Brand Header -->
+      <div class="flex items-center gap-3.5 mb-6">
+        <div class="relative w-[64px] h-[64px] shrink-0 flex items-center justify-center rounded-full bg-slate-950 border border-white/20 shadow-[0_0_18px_rgba(168,85,247,0.3)]">
+          <svg viewBox="0 0 100 100" class="absolute inset-0 w-full h-full">
+            <defs>
+              <path
+                id="sigmaTextPathModal"
+                d="M 50, 50 m -39, 0 a 39,39 0 1,1 78,0 a 39,39 0 1,1 -78,0"
+              />
+            </defs>
+            <circle cx="50" cy="50" r="47" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+            <circle cx="50" cy="50" r="31" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.9" />
+            <text class="sigma-orbit-text">
+              <textPath href="#sigmaTextPathModal" startOffset="50%" text-anchor="middle">
+                SUSTAINABILITY • PRODUCTIVITY • RELIABILITY • VISIBILITY •
+              </textPath>
+            </text>
+          </svg>
+
+          <svg viewBox="-4 -4 46 46" class="sigma-glyph-svg relative z-10 !h-8 !w-8" aria-label="Sigma PhD Modal Emblem">
+            <defs>
+              <linearGradient id="sigmaGlyphGradModal" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#a855f7" />
+                <stop offset="50%" stop-color="#3b82f6" />
+                <stop offset="100%" stop-color="#ff4d6d" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M 27 8 H 11 L 20.5 18 L 11 28 H 27"
+              fill="none"
+              stroke="url(#sigmaGlyphGradModal)"
+              stroke-width="3.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <circle cx="27" cy="8" r="1.8" fill="#a855f7" />
+            <circle cx="27" cy="28" r="1.8" fill="#ff4d6d" />
+            <text x="34.5" y="18" font-size="6.5" text-anchor="middle" dominant-baseline="central" class="sigma-label-upright sigma-hour-text">10</text>
+            <text x="2.5" y="18" font-size="5.8" text-anchor="middle" dominant-baseline="central" class="sigma-label-upright sigma-min-text">00</text>
+          </svg>
         </div>
 
-        <div id="dashboardNavTabsBar" class="bg-[#131822] border border-slate-800/80 rounded-2xl p-2 shadow-xl">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
-                <button type="button" onclick="setDashboardFrameTab('dashboard')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-2 rounded-xl text-center shadow-md cursor-pointer transition-all">
-                    Dashboard
-                </button>
-                <button type="button" onclick="openMyChatModal()" class="bg-[#1a2130] hover:bg-slate-800 text-slate-300 font-medium py-2 px-2 rounded-xl text-center border border-slate-700/50 cursor-pointer transition-all">
-                    My Chat
-                </button>
-                <button type="button" onclick="openCashMemoModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-2 rounded-xl text-center shadow-md flex items-center justify-center space-x-1 cursor-pointer transition-all">
-                    <i class="fa-solid fa-receipt"></i>
-                    <span>Cash Memo</span>
-                </button>
-                <button type="button" id="page2RefreshBtn" onclick="triggerPage2SessionRefresh()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold py-2 px-2 rounded-xl text-center shadow-md flex items-center justify-center space-x-1.5 cursor-pointer transition-all" title="Refresh Dashboard & Settings Without Logging Out">
-                    <i class="fa-solid fa-rotate-right"></i>
-                    <span>Refresh</span>
-                </button>
-            </div>
+        <div>
+          <h3 class="text-xl font-extrabold tracking-tight flex items-baseline gap-1">
+            <span class="bg-gradient-to-r from-purple-400 via-blue-400 to-rose-400 bg-clip-text text-transparent">
+              Sigma
+            </span>
+            <span class="bg-gradient-to-r from-sky-200 via-white to-indigo-200 bg-clip-text text-transparent">
+              PhD<sup class="text-[10px] font-semibold text-white/80 ml-0.5">™</sup>
+            </span>
+          </h3>
+          <p class="text-xs text-slate-400">Sign in to your workspace</p>
         </div>
+      </div>
 
-        <div id="dashboardIframeSection" class="bg-[#131822]/70 border border-slate-800/80 rounded-3xl p-1.5 sm:p-2 shadow-2xl overflow-hidden">
-            <iframe
-                id="dashboardFrame"
-                src="dashboard.html"
-                title="Financial Dashboard & Ledger"
-                sandbox="allow-scripts allow-same-origin allow-forms"
-                loading="eager"></iframe>
+      <!-- Error Alert Box -->
+      <div
+        id="loginErrorBox"
+        class="hidden mb-4 rounded-lg bg-rose-500/15 border border-rose-400/35 px-3 py-2 text-xs text-rose-200"
+      ></div>
+
+      <form id="sigmaLoginForm" class="space-y-4">
+        <div>
+          <label for="loginUserName" class="block text-xs font-medium text-slate-300 mb-1">Username</label>
+          <input
+            id="loginUserName"
+            name="user_name"
+            type="text"
+            required
+            autocomplete="username"
+            placeholder="Enter user_name"
+            class="w-full rounded-lg bg-slate-950 border border-white/15 px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-400"
+          />
         </div>
+        <div>
+          <label for="loginPassword" class="block text-xs font-medium text-slate-300 mb-1">Password</label>
+          <input
+            id="loginPassword"
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="••••••••"
+            class="w-full rounded-lg bg-slate-950 border border-white/15 px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-400"
+          />
+        </div>
+        <button
+          id="loginSubmitBtn"
+          type="submit"
+          class="w-full py-2.5 rounded-lg bg-gradient-to-r from-purple-500 via-blue-500 to-rose-500 text-white font-semibold text-sm shadow-md hover:opacity-95 disabled:opacity-60 disabled:cursor-not-allowed transition"
+        >
+          Login
+        </button>
+      </form>
     </div>
+  </div>
 
-    <!-- Forgot Password Recovery Modal -->
-    <div id="forgotPasswordModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-[#131822] border border-slate-700 w-full max-w-sm rounded-3xl p-5 shadow-2xl relative space-y-3.5 text-xs">
-            <button type="button" onclick="closeForgotPasswordModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer">
-                <i class="fa-solid fa-xmark text-lg"></i>
-            </button>
+  <script>
+    const HEADER_THEMES = [
+      { name: 'Indigo',      c1: '#1e1b4b', c2: '#312e81', c3: '#1e3a8a' },
+      { name: 'Emerald',     c1: '#064e3b', c2: '#065f46', c3: '#0f766e' },
+      { name: 'Purple-Blue', c1: '#3b0764', c2: '#4c1d95', c3: '#1d4ed8' },
+      { name: 'Rose-Purple', c1: '#4c0519', c2: '#881337', c3: '#581c87' },
+      { name: 'Cyan-Amber',  c1: '#164e63', c2: '#155e75', c3: '#78350f' }
+    ];
 
-            <div class="flex items-center space-x-2 pr-6">
-                <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 text-sm">
-                    <i class="fa-solid fa-shield-halved"></i>
-                </div>
-                <div>
-                    <h3 class="text-base font-bold text-white">Password Recovery</h3>
-                    <p class="font-bengali text-[11px] text-slate-400">accounts_master ক্রস-চেক করে ইমেইলে পাসওয়ার্ড যাবে</p>
-                </div>
-            </div>
+    let lastThemeIndex = -1;
 
-            <form id="forgotPasswordForm" onsubmit="handleForgotPasswordSubmit(event)" novalidate class="space-y-3" autocomplete="off">
-                <div>
-                    <label for="recoveryUserNameInput" class="flex items-center justify-between text-slate-300 font-semibold mb-1">
-                        <span class="font-bengali">১. ইউজার নেম (user_name) <span class="text-rose-400">*</span></span>
-                        <span class="text-[10px] font-mono bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 px-1.5 py-0.5 rounded">user_name</span>
-                    </label>
-                    <input type="text" id="recoveryUserNameInput" required maxlength="64" autocomplete="username"
-                        oninput="validateRecoveryCredentialsHardCheck()"
-                        placeholder="Enter user_name"
-                        class="w-full bg-[#080a0f] border border-slate-700 focus:border-indigo-500 rounded-xl py-2.5 px-3 text-emerald-400 font-medium text-sm outline-none transition-all">
-                </div>
+    // ৩৬০০ সেকেন্ড (১ ঘণ্টা) সাইকেলে বর্তমান সময়ের সাথে সিগমা (Σ) ও টেক্সট সিঙ্ক করা
+    function syncSigmaHourHand() {
+      const now = new Date();
+      const elapsedInHourSec = (now.getMinutes() * 60) + now.getSeconds();
+      const delayStr = `-${elapsedInHourSec % 3600}s`;
 
-                <div>
-                    <label for="recoveryMobileInput" class="flex items-center justify-between text-slate-300 font-semibold mb-1">
-                        <span class="font-bengali">২. মোবাইল নাম্বার <span class="text-rose-400">*</span></span>
-                        <span class="text-[10px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded">HARD CHECK</span>
-                    </label>
-                    <input type="tel" id="recoveryMobileInput" required maxlength="20" autocomplete="tel"
-                        oninput="validateRecoveryCredentialsHardCheck()"
-                        placeholder="e.g. 01XXXXXXXXX"
-                        class="w-full bg-[#080a0f] border border-slate-700 focus:border-amber-500 rounded-xl py-2.5 px-3 text-emerald-400 font-mono text-sm outline-none transition-all">
-                    <p id="recoveryMobileCheckMsg" class="font-bengali text-[11px] text-slate-400 mt-1"></p>
-                </div>
+      document.querySelectorAll('.sigma-glyph-svg, .sigma-label-upright').forEach((el) => {
+        el.style.animationDelay = delayStr;
+      });
+    }
 
-                <div id="recoveryStatusBox" class="hidden bg-[#080a0f] border border-slate-800 rounded-xl p-2.5 font-bengali text-[11px] text-slate-300"></div>
+    // ঘন্টা ও মিনিটের সংখ্যা আপডেট করা
+    function updateSigmaClockLabels() {
+      const now = new Date();
+      const hour12 = now.getHours() % 12 || 12;
+      const minuteStr = String(now.getMinutes()).padStart(2, '0');
+      const secStr = String(now.getSeconds()).padStart(2, '0');
 
-                <button type="submit" id="sendPasswordToEmailBtn"
-                    class="w-full bg-[#0fa968] hover:bg-[#0c8e57] text-slate-950 font-extrabold py-3 rounded-xl flex items-center justify-center space-x-2 transition-all active:scale-95 cursor-pointer text-xs sm:text-sm">
-                    <i class="fa-solid fa-envelope-circle-check"></i>
-                    <span class="font-bengali">ক্রস-চেক করে ইমেইলে পাসওয়ার্ড পাঠান</span>
-                </button>
-            </form>
-        </div>
-    </div>
+      document.querySelectorAll('.sigma-hour-text').forEach((el) => {
+        el.textContent = String(hour12);
+      });
+      document.querySelectorAll('.sigma-min-text').forEach((el) => {
+        el.textContent = minuteStr;
+      });
 
-    <!-- Buy License Landing Modal -->
-    <div id="buyLicenseLandingModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-[#131822] border border-slate-700 w-full max-w-sm rounded-3xl p-5 shadow-2xl relative space-y-3 text-xs max-h-[94vh] overflow-y-auto">
-            <button type="button" onclick="closeBuyLicenseLandingModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
-            <h3 class="text-base font-bold text-white">Buy New ID / License</h3>
+      const elapsedSec = (now.getMinutes() * 60) + now.getSeconds();
+      const sweepDeg = (elapsedSec * 0.1).toFixed(1);
+      const clockBadge = document.getElementById('liveClockBadge');
+      const angleBadge = document.getElementById('liveAngleBadge');
+      if (clockBadge) clockBadge.textContent = `Clock: ${hour12}:${minuteStr}:${secStr}`;
+      if (angleBadge) angleBadge.textContent = `Angle: +${sweepDeg}° (Total ${(90 + Number(sweepDeg)).toFixed(1)}°)`;
+    }
 
-            <div data-role="landing-initial-summary" class="space-y-2.5">
-                <form id="landingBuyForm" onsubmit="handleLandingBuySubmit(event)" novalidate class="space-y-2.5" autocomplete="off">
-                    <div>
-                        <label class="block text-slate-400 mb-1">Buyer Name</label>
-                        <input type="text" id="landingBuyerName" maxlength="100" autocomplete="off" class="w-full bg-[#080a0f] border border-slate-700 rounded-xl py-2 px-3 text-slate-200">
-                    </div>
-                    <div>
-                        <label class="block text-slate-400 mb-1">Mobile Number</label>
-                        <input type="tel" id="landingBuyerMobile" maxlength="20" autocomplete="off" class="w-full bg-[#080a0f] border border-slate-700 rounded-xl py-2 px-3 text-slate-200">
-                    </div>
-                    <div>
-                        <label class="block text-slate-400 mb-1">Email Address</label>
-                        <input type="email" id="landingBuyerEmail" maxlength="120" autocomplete="off" class="w-full bg-[#080a0f] border border-slate-700 rounded-xl py-2 px-3 text-slate-200">
-                    </div>
+    // প্রতি ১০ মিনিট পর পর ৫টি কালার গ্রেডিয়েন্টে হেডার বার পরিবর্তন
+    function cycleHeaderBarColors() {
+      const header = document.querySelector('header[data-sigma-global-header]');
+      if (!header) return;
 
-                    <div class="bg-[#080a0f] border border-slate-800 rounded-2xl p-3 space-y-1.5">
-                        <div class="flex justify-between text-slate-300">
-                            <span>Base Price:</span>
-                            <span id="singleBasePriceText" class="font-mono"></span>
-                        </div>
-                        <div class="flex justify-between text-emerald-400">
-                            <span>Discount:</span>
-                            <span id="singleDiscountText" class="font-mono"></span>
-                        </div>
-                        <div class="flex justify-between border-t border-slate-800 pt-1.5 font-semibold text-white">
-                            <span>Subtotal:</span>
-                            <span id="singleSubtotalText" class="font-mono"></span>
-                        </div>
-                        <div class="flex justify-between text-sky-300">
-                            <span>VAT:</span>
-                            <span id="singleVatText" class="font-mono"></span>
-                        </div>
-                        <div class="flex justify-between border-t border-slate-800 pt-1.5 text-sm font-extrabold text-emerald-400">
-                            <span>Net Payable:</span>
-                            <span id="singlePayableText" class="font-mono"></span>
-                        </div>
-                    </div>
+      const totalTenMinSlots = Math.floor(Date.now() / (10 * 60 * 1000));
+      const themeIndex = totalTenMinSlots % HEADER_THEMES.length;
 
-                    <div id="landingSourceSelectorCard" class="bg-[#080a0f] border border-slate-800 rounded-2xl p-3 space-y-2.5">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold text-slate-300">পেমেন্ট মাধ্যম নির্বাচন করুন:</span>
-                            <span id="landingSourceLoading" class="text-[10px] text-amber-300"></span>
-                        </div>
-                        <div class="grid grid-cols-3 gap-1.5">
-                            <button type="button" data-landing-channel="nagad" onclick="selectLandingPaymentSource('nagad')" class="py-2 rounded-xl bg-[#131822] border border-slate-700 text-amber-300 font-bold text-[11px] cursor-pointer">Nagad</button>
-                            <button type="button" data-landing-channel="bkash" onclick="selectLandingPaymentSource('bkash')" class="py-2 rounded-xl bg-[#131822] border border-slate-700 text-pink-300 font-bold text-[11px] cursor-pointer">bKash</button>
-                            <button type="button" data-landing-channel="rocket" onclick="selectLandingPaymentSource('rocket')" class="py-2 rounded-xl bg-[#131822] border border-slate-700 text-indigo-300 font-bold text-[11px] cursor-pointer">Rocket</button>
-                        </div>
+      if (themeIndex !== lastThemeIndex) {
+        lastThemeIndex = themeIndex;
+        const theme = HEADER_THEMES[themeIndex];
+        header.style.setProperty('--hdr-c1', theme.c1);
+        header.style.setProperty('--hdr-c2', theme.c2);
+        header.style.setProperty('--hdr-c3', theme.c3);
 
-                        <div id="landingSourceCard" class="hidden bg-[#131822] border border-slate-700/80 rounded-xl p-2.5 flex items-center justify-between">
-                            <div>
-                                <div id="landingSourceName" class="font-bold text-white text-xs">Sigma PhD</div>
-                                <div id="landingSourceType" class="text-[10px] text-slate-400">পার্সোনাল (Personal)</div>
-                                <div id="landingSourceNumber" class="font-mono text-emerald-400 text-xs font-bold">01818589423</div>
-                            </div>
-                            <button type="button" onclick="copyLandingSourceAccountNumber()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold cursor-pointer">
-                                <span id="landingCopyBtnText">Copy</span>
-                            </button>
-                        </div>
-                    </div>
+        const themeBadge = document.getElementById('liveThemeBadge');
+        if (themeBadge) themeBadge.textContent = `Header Theme: ${theme.name} (${themeIndex + 1}/5)`;
+      }
+    }
 
-                    <div id="landingGatewayCountdown" class="text-[11px] text-amber-300 font-medium min-h-[16px]"></div>
+    function toggleLoginModal(show) {
+      const modal = document.getElementById('loginModal');
+      const errorBox = document.getElementById('loginErrorBox');
+      if (!modal) return;
+      modal.classList.toggle('hidden', !show);
+      modal.classList.toggle('flex', show);
+      if (errorBox && show) {
+        errorBox.classList.add('hidden');
+        errorBox.textContent = '';
+      }
+    }
 
-                    <button type="button" id="landingOpenSmsStepBtn" onclick="openLandingSmsSubmitBox()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold py-2.5 rounded-xl transition cursor-pointer flex items-center justify-center space-x-1.5">
-                        <i class="fa-solid fa-paper-plane"></i>
-                        <span>Submit Payment</span>
-                    </button>
-                </form>
-            </div>
+    function showLoginError(message) {
+      const errorBox = document.getElementById('loginErrorBox');
+      if (!errorBox) return;
+      errorBox.textContent = message;
+      errorBox.classList.remove('hidden');
+    }
 
-            <div id="landingPostTimeoutStage" class="hidden space-y-2.5">
-                <div class="bg-[#080a0f] border border-slate-800 rounded-xl p-2.5 flex items-center justify-between">
-                    <span class="text-slate-400">Net Payable:</span>
-                    <strong id="landingTimeoutNetPayableValue" class="text-emerald-400 font-mono">-</strong>
-                </div>
+    // ১. ডাটাবেজ অথেনটিকেশন (/api/root-proxy.js) ও টেন্যান্ট ডিসপ্যাচ লজিক
+    function initSigmaAuthFlow() {
+      const loginForm = document.getElementById('sigmaLoginForm');
+      const submitBtn = document.getElementById('loginSubmitBtn');
+      const errorBox = document.getElementById('loginErrorBox');
 
-                <div id="landingSmsBoxWrap" class="hidden bg-[#080a0f] border border-indigo-500/40 rounded-2xl p-3 space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <span id="landingSmsHeader" class="text-indigo-300 font-bold text-[11px]">
-                            মেসেজ বক্সে পেমেন্ট SMS পেস্ট করুন
-                        </span>
-                        <button type="button" onclick="resetLandingPaymentFlow()" class="text-slate-400 hover:text-white text-[11px] cursor-pointer">
-                            রিসেট / বন্ধ
-                        </button>
-                    </div>
+      if (!loginForm) return;
 
-                    <textarea
-                        id="landingSmsTextarea"
-                        rows="3"
-                        placeholder="এখানে আপনার বিকাশ / নগদ / রকেট মেসেজটি পেস্ট করুন..."
-                        class="w-full bg-[#131822] border-2 border-slate-700 rounded-xl p-2.5 text-xs text-white focus:outline-none transition-all duration-700"
-                    ></textarea>
+      loginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
 
-                    <div id="landingExtractStatus" class="text-[11px] text-sky-300 font-medium min-h-[16px]"></div>
+        const userName = document.getElementById('loginUserName')?.value.trim() || '';
+        const password = document.getElementById('loginPassword')?.value || '';
 
-                    <div id="landingFourRows" class="hidden bg-[#131822] border border-sky-500/30 rounded-xl overflow-hidden text-[11px]">
-                        <div class="flex items-center justify-between px-3 py-2 border-b border-slate-800">
-                            <span class="text-slate-400">Row 1 — অ্যাকাউন্ট নাম্বার:</span>
-                            <strong id="landingRowReceiver" class="text-emerald-400 font-mono">-</strong>
-                        </div>
-                        <div class="flex items-center justify-between px-3 py-2 border-b border-slate-800">
-                            <span class="text-slate-400">Row 2 — অ্যামাউন্ট:</span>
-                            <strong id="landingRowAmount" class="text-amber-400 font-mono">-</strong>
-                        </div>
-                        <div class="flex items-center justify-between px-3 py-2 border-b border-slate-800">
-                            <span class="text-slate-400">Row 3 — ট্রানজেকশন আইডি:</span>
-                            <strong id="landingRowTrx" class="text-sky-400 font-mono">-</strong>
-                        </div>
-                        <div class="flex items-center justify-between gap-2 px-3 py-2">
-                            <span class="text-slate-400">Row 4 — টাইম ও ডেট:</span>
-                            <div class="flex items-center gap-1.5">
-                                <span id="landingRowTimeBtn" class="px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-500/40 text-indigo-300 font-mono text-[10px] font-bold">-</span>
-                                <span id="landingRowDateBtn" class="px-2 py-0.5 rounded-md bg-teal-500/15 border border-teal-500/40 text-teal-300 font-mono text-[10px] font-bold">-</span>
-                            </div>
-                        </div>
-                    </div>
+        if (!userName || !password) {
+          showLoginError('Please enter both username and password.');
+          return;
+        }
 
-                    <button
-                        id="landingSubmitSmsBtn"
-                        type="button"
-                        class="hidden fade-submit-btn w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-lg cursor-pointer"
-                    >
-                        Submit
-                    </button>
+        if (errorBox) {
+          errorBox.classList.add('hidden');
+          errorBox.textContent = '';
+        }
 
-                    <div id="landingCrosscheckPanel" class="hidden bg-[#131822] border border-slate-700/80 rounded-xl p-2.5 space-y-1.5 text-[11px]">
-                        <div id="landingCrosscheckTimer" class="text-sky-300 font-bold"></div>
-                        <div id="landingCrosscheckList" class="text-slate-300 leading-relaxed"></div>
-                    </div>
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Verifying...';
+        }
 
-                    <div id="landingServerResponse" class="text-[11px] font-semibold text-emerald-300 min-h-[18px]"></div>
-                </div>
-            </div>
-        </div>
-    </div>
+        try {
+          const authRes = await fetch('/api/root-proxy.js', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              action: 'login',
+              user_name: userName,
+              password
+            })
+          });
 
-    <!-- Extend Validity Cart Modal -->
-    <div id="buyValidityModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
-        <div id="buyValidityPanelBox" class="bg-[#131822] border border-slate-700 w-full max-w-md rounded-3xl p-5 shadow-2xl relative space-y-3.5 text-xs">
-            <button type="button" id="closeBuyValidityBtn" onclick="closeBuyValidityModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer">
-                <i class="fa-solid fa-xmark text-lg"></i>
-            </button>
+          const authData = await authRes.json().catch(() => ({}));
 
-            <div class="flex items-center justify-between pr-6">
-                <h3 class="text-base font-bold text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-calendar-plus text-emerald-400"></i>
-                    <span>Extend Validity</span>
-                </h3>
-                <span id="validityPendingBadge" class="hidden bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-lg text-[10px] font-bold"></span>
-            </div>
+          if (!authRes.ok || !authData.composite_user_id || !authData.tenant_id) {
+            showLoginError(authData.error || authData.message || 'Invalid credentials or missing tenant mapping.');
+            return;
+          }
 
-            <div id="validityModalPendingNotice" class="hidden bg-amber-950/40 border border-amber-500/40 rounded-xl p-2.5 text-amber-200 text-[11px]">
-                <span id="validityModalPendingDetails"></span>
-            </div>
-
-            <div class="flex gap-2">
-                <select id="validityPlanDropdown" class="flex-1 bg-[#080a0f] border border-slate-700 rounded-xl py-2 px-3 text-slate-200 text-xs">
-                    <option value="30">30 Days</option>
-                </select>
-                <button type="button" onclick="addValidityToCart()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs cursor-pointer">
-                    Add
-                </button>
-            </div>
-
-            <div id="validityCartItems" class="bg-[#080a0f] border border-slate-800 rounded-2xl p-2.5 space-y-1.5 max-h-36 overflow-y-auto">
-                <p class="text-slate-500 text-center py-2">Cart is empty. Select a plan &amp; click Add.</p>
-            </div>
-
-            <div class="bg-[#080a0f] border border-slate-800 rounded-2xl p-2.5 flex items-center justify-between">
-                <label class="inline-flex items-center space-x-2 text-slate-300 cursor-pointer">
-                    <input type="checkbox" id="useCouponWalletCheckbox" onchange="refreshValiditySummaryDisplay(validityCart)" class="accent-emerald-500 rounded">
-                    <span>Use Coupon Wallet</span>
-                </label>
-                <span id="validityWalletBalanceText" class="font-mono font-bold text-emerald-400">৳ 0.00</span>
-            </div>
-
-            <div class="bg-[#080a0f] border border-slate-800 rounded-2xl p-3 space-y-1.5">
-                <div class="flex justify-between text-slate-400">
-                    <span>Total Days:</span>
-                    <span id="validityTotalDaysText" class="font-mono text-white">0 Days</span>
-                </div>
-                <div class="flex justify-between text-slate-300">
-                    <span>Base Price:</span>
-                    <span id="validityBasePriceText" class="font-mono">৳ 0.00</span>
-                </div>
-                <div class="flex justify-between text-emerald-400">
-                    <span>Discount:</span>
-                    <span id="validityDiscountText" class="font-mono">- ৳ 0.00</span>
-                </div>
-                <div class="flex justify-between text-white font-semibold border-t border-slate-800 pt-1">
-                    <span>Subtotal:</span>
-                    <span id="validitySubtotalText" class="font-mono">৳ 0.00</span>
-                </div>
-                <div class="flex justify-between text-amber-300">
-                    <span>Wallet Deducted:</span>
-                    <span id="validityWalletDeductText" class="font-mono">- ৳ 0.00</span>
-                </div>
-                <div class="flex justify-between text-sky-300">
-                    <span>VAT:</span>
-                    <span id="validityVatText" class="font-mono">+ ৳ 0.00 (0%)</span>
-                </div>
-                <div class="flex justify-between text-sm font-extrabold text-emerald-400 border-t border-slate-800 pt-1.5">
-                    <span>Payable Amount:</span>
-                    <span id="validityPayableText" class="font-mono">৳ 0.00</span>
-                </div>
-            </div>
-
-            <button type="button" onclick="handleCashPayValidity()" class="w-full buy-btn-gradient text-slate-950 font-black py-3 rounded-xl cursor-pointer flex items-center justify-center space-x-1.5">
-                <i class="fa-solid fa-credit-card"></i>
-                <span>Pay &amp; Extend Validity</span>
-            </button>
-        </div>
-    </div>
-
-    <!-- My Chat Modal -->
-    <div id="myChatModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
-        <div class="bg-[#131822] border border-slate-700 w-full max-w-md rounded-3xl p-4 sm:p-5 shadow-2xl relative flex flex-col h-[500px] max-h-[88vh]">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
-                <div class="flex items-center space-x-2">
-                    <button type="button" id="chatBackBtn" onclick="exitIndividualChat()" class="hidden bg-slate-800 hover:bg-slate-700 text-amber-400 px-2.5 py-1 rounded-lg text-xs font-bold flex items-center space-x-1 transition-all">
-                        <i class="fa-solid fa-arrow-left"></i>
-                        <span>Exit</span>
-                    </button>
-                    <h3 id="chatModalTitle" class="text-sm sm:text-base font-bold text-white flex items-center space-x-2">
-                        <i class="fa-solid fa-comments text-emerald-400"></i>
-                        <span>My Chat (Universal &amp; Users)</span>
-                    </h3>
-                </div>
-                <button type="button" onclick="closeModal('myChatModal')" class="text-slate-400 hover:text-white p-1 cursor-pointer">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-
-            <div id="universalChatView" class="flex-1 flex flex-col overflow-hidden space-y-3">
-                <div class="bg-[#080a0f] border border-slate-800 rounded-2xl p-2.5 space-y-2">
-                    <div class="relative">
-                        <input type="text" id="chatUserSearchInput" maxlength="64" oninput="handleChatUserSearch()"
-                            class="w-full bg-[#131822] border border-slate-700 focus:border-indigo-500 rounded-xl py-2 px-3 text-slate-200 text-xs outline-none">
-                    </div>
-                    <div id="chatSearchResultsContainer" class="hidden flex flex-wrap gap-1.5 max-h-20 overflow-y-auto pt-0.5"></div>
-                </div>
-
-                <div class="flex-1 bg-[#080a0f] border border-slate-800 rounded-2xl p-3 overflow-y-auto space-y-2.5 text-xs" id="universalChatBox"></div>
-
-                <form onsubmit="sendUniversalMessage(event)" novalidate class="flex items-center space-x-2">
-                    <input type="text" id="universalMsgInput" maxlength="500"
-                        class="flex-1 bg-[#080a0f] border border-slate-700 rounded-xl py-2.5 px-3 text-slate-200 text-xs focus:outline-none focus:border-emerald-500">
-                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold py-2.5 px-4 rounded-xl text-xs flex items-center space-x-1 shadow cursor-pointer">
-                        <span>Send</span>
-                        <i class="fa-solid fa-paper-plane"></i>
-                    </button>
-                </form>
-            </div>
-
-            <div id="individualChatView" class="hidden flex-1 flex flex-col overflow-hidden space-y-3">
-                <div class="bg-indigo-950/30 border border-indigo-500/30 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
-                    <span class="text-indigo-300 font-semibold flex items-center space-x-1.5">
-                        <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
-                        <span>Private Chat with <strong id="activeChatPartnerName" class="text-white"></strong></span>
-                    </span>
-                    <button type="button" onclick="exitIndividualChat()" class="bg-rose-600/20 hover:bg-rose-600/40 text-rose-400 border border-rose-500/30 px-2.5 py-0.5 rounded-lg text-[11px] font-bold cursor-pointer">
-                        Exit Chat
-                    </button>
-                </div>
-
-                <div class="flex-1 bg-[#080a0f] border border-slate-800 rounded-2xl p-3 overflow-y-auto space-y-2.5 text-xs" id="individualChatBox"></div>
-
-                <form onsubmit="sendIndividualMessage(event)" novalidate class="flex items-center space-x-2">
-                    <input type="text" id="individualMsgInput" maxlength="500"
-                        class="flex-1 bg-[#080a0f] border border-slate-700 rounded-xl py-2.5 px-3 text-slate-200 text-xs focus:outline-none focus:border-indigo-500">
-                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center space-x-1 shadow cursor-pointer">
-                        <span>Send</span>
-                        <i class="fa-solid fa-paper-plane"></i>
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Cash Memo Builder Modal -->
-    <div id="cashMemoModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-        <div class="bg-[#131822] border border-slate-700 w-full max-w-lg rounded-3xl p-4 sm:p-5 shadow-2xl relative space-y-3 my-auto max-h-[92vh] overflow-y-auto">
-            <button type="button" onclick="closeModal('cashMemoModal')" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
-            <h3 class="text-base font-bold text-white flex items-center space-x-2">
-                <i class="fa-solid fa-receipt text-indigo-400"></i>
-                <span>Custom Cash Memo Builder (Cart System)</span>
-            </h3>
-
-            <div class="bg-[#080a0f] border border-slate-800 rounded-2xl p-3 space-y-2 text-xs">
-                <div class="flex justify-between items-center">
-                    <p class="text-amber-400 font-bold text-[11px] uppercase tracking-wider">Business Setup (One-Time Header &amp; Footer)</p>
-                    <button type="button" id="lockBusinessSetupBtn" onclick="lockBusinessSetup()" class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold px-2 py-0.5 rounded text-[10px]">Lock Setup</button>
-                </div>
-                <div class="space-y-1.5">
-                    <input type="text" id="memoHeaderConfig" maxlength="160" class="w-full bg-[#131822] border border-slate-700 rounded-xl py-2 px-3 text-slate-200">
-                    <input type="text" id="memoFooterConfig" maxlength="160" class="w-full bg-[#131822] border border-slate-700 rounded-xl py-2 px-3 text-slate-300">
-                </div>
-            </div>
-
-            <div class="bg-[#080a0f] border border-slate-800 rounded-2xl p-3 space-y-2 text-xs">
-                <p class="text-emerald-400 font-bold text-[11px] uppercase tracking-wider">Customer Details (Open)</p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input type="text" id="memoCustomerName" maxlength="100" class="bg-[#131822] border border-slate-700 rounded-xl py-2 px-3 text-slate-200">
-                    <input type="tel" id="memoCustomerMobile" maxlength="20" pattern="[0-9+\-\s]{7,20}" class="bg-[#131822] border border-slate-700 rounded-xl py-2 px-3 text-slate-200">
-                </div>
-            </div>
-
-            <div class="bg-[#080a0f] border border-slate-800 rounded-2xl p-3 space-y-2 text-xs">
-                <p class="text-indigo-400 font-bold text-[11px] uppercase tracking-wider">Add Product (Open)</p>
-                <div class="grid grid-cols-12 gap-1.5">
-                    <input type="text" id="memoProdDesc" maxlength="140" class="col-span-6 bg-[#131822] border border-slate-700 rounded-xl py-2 px-2.5 text-slate-200">
-                    <input type="number" id="memoProdQty" min="1" max="100000" class="col-span-2 bg-[#131822] border border-slate-700 rounded-xl py-2 px-2 text-center text-slate-200">
-                    <input type="number" id="memoProdRate" min="0" max="100000000" step="0.01" class="col-span-4 bg-[#131822] border border-slate-700 rounded-xl py-2 px-2.5 text-emerald-400">
-                </div>
-                <button type="button" onclick="addProductToMemoCart()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 rounded-xl text-xs">Add Item to Cart</button>
-
-                <div class="overflow-x-auto border border-slate-800 rounded-xl mt-2">
-                    <table class="w-full text-left text-[11px]">
-                        <thead class="bg-[#131822] text-slate-400 border-b border-slate-800">
-                            <tr>
-                                <th class="py-1.5 px-2">Item</th>
-                                <th class="py-1.5 px-1 text-center">Qty</th>
-                                <th class="py-1.5 px-1 text-right">Rate</th>
-                                <th class="py-1.5 px-2 text-right">Total</th>
-                                <th class="py-1.5 px-1 text-center">×</th>
-                            </tr>
-                        </thead>
-                        <tbody id="memoCartTableBody" class="divide-y divide-slate-800/60"></tbody>
-                    </table>
-                </div>
-                <div class="flex justify-between items-center pt-1 font-extrabold text-sm">
-                    <span class="text-slate-300">Grand Total:</span>
-                    <span id="memoCartGrandTotal" class="text-emerald-400 font-mono"></span>
-                </div>
-            </div>
-
-            <button type="button" onclick="openA4PdfPreview()" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-extrabold py-3 rounded-xl text-xs shadow-lg flex items-center justify-center space-x-1.5">
-                <i class="fa-solid fa-file-pdf"></i><span>PDF Preview (A4 Size)</span>
-            </button>
-        </div>
-    </div>
-
-    <!-- A4 PDF Preview Modal -->
-    <div id="a4PdfPreviewModal" class="hidden fixed inset-0 z-[110] bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-2 sm:p-4 overflow-y-auto">
-        <div class="bg-white text-black w-full max-w-2xl rounded-2xl p-6 shadow-2xl relative space-y-4 my-auto">
-            <button type="button" onclick="document.getElementById('a4PdfPreviewModal').classList.add('hidden')" class="absolute top-4 right-4 text-slate-700 hover:text-black text-xl"><i class="fa-solid fa-xmark"></i></button>
-            <div id="a4PdfContentBox" class="border border-slate-300 p-6 rounded-xl bg-white shadow-inner space-y-4 text-sm font-sans"></div>
-            <div class="flex items-center justify-end space-x-3 pt-3 border-t border-slate-200">
-                <button type="button" onclick="saveMemoToDevice()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-5 rounded-xl text-xs flex items-center space-x-1.5 shadow">
-                    <i class="fa-solid fa-download"></i><span>Save in Device</span>
-                </button>
-                <button type="button" onclick="printMemoPdf()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-5 rounded-xl text-xs flex items-center space-x-1.5 shadow">
-                    <i class="fa-solid fa-print"></i><span>Print</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <div id="a4MemoPrintArea" class="hidden"></div>
-
-    <!-- Full-Screen Payment Success Overlay (Buy New ID) -->
-    <div id="landingFullSuccessScreen" class="hidden fixed inset-0 z-[140] bg-[#07090d]/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-        <div class="w-full max-w-lg bg-[#131822] border-2 border-emerald-500/50 rounded-3xl p-6 sm:p-8 shadow-2xl text-center space-y-5 my-auto">
-            <div class="w-20 h-20 mx-auto rounded-full bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-400 text-4xl shadow-lg shadow-emerald-950/50">
-                <i class="fa-solid fa-circle-check"></i>
-            </div>
-
-            <div class="space-y-2">
-                <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold uppercase tracking-wider">
-                    Buy New ID — Payment Verified
-                </span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-emerald-400 font-bengali">
-                    পেমেন্ট সফল হয়েছে
-                </h2>
-            </div>
-
-            <div class="bg-[#080a0f] border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-2.5 text-left font-bengali">
-                <p class="text-sm sm:text-base font-bold text-white leading-relaxed">
-                    আপনার আইডি পাসওয়ার্ড মেইলে পাঠায় দেওয়া হলো। ইউজার আইডি পাসওয়ার্ড মেইলে পাঠায় দেওয়া হলো। মেইল চেক করেন।
-                </p>
-                <div id="landingSuccessEmailLine" class="text-xs text-emerald-300 font-mono pt-1 border-t border-slate-800/80 break-all"></div>
-                <div id="landingSuccessTrxLine" class="text-xs text-slate-400 font-mono"></div>
-            </div>
-
-            <div class="pt-1">
-                <button type="button" onclick="closeLandingFullSuccessScreen()" class="w-full buy-btn-gradient text-slate-950 font-extrabold py-3.5 px-5 rounded-2xl text-sm sm:text-base cursor-pointer shadow-lg transition-all active:scale-95">
-                    ঠিক আছে — লগইন পেজে যান
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <script src="mobile-banking-sms-modal.js"></script>
-    <script src="script.js"></script>
-
-    <!-- Buy New ID Modal Payment Flow Controller -->
-    <script>
-        (function initLandingBuyPaymentFlow() {
-            const PAYMENT_SMS_ENDPOINTS = Array.isArray(window.SIGMAPHD_PAYMENT_SMS_ROUTES?.candidates) &&
-                window.SIGMAPHD_PAYMENT_SMS_ROUTES.candidates.length > 0
-                ? window.SIGMAPHD_PAYMENT_SMS_ROUTES.candidates
-                : ['/api/submit-payment-sms', '/api/root-proxy'];
-
-            const EMAIL_SENDER_ENDPOINT =
-                window.SIGMAPHD_PAYMENT_SMS_ROUTES?.emailSenderEndpoint || '/api/email-sender';
-
-            let selectedSourceKey = null;
-            let loadedAccountsByChannel = { nagad: null, bkash: null, rocket: null };
-
-            let gatewayWaitTimer = null;
-            let gatewayCountdownInterval = null;
-            let gatewayOpenedOrCompleted = false;
-
-            let fadeEraseTimer = null;
-            let submitRevealTimer = null;
-
-            let extractedPayload = null;
-            let currentNetPayableAmount = null;
-            let currentNetPayableText = '';
-            let isSubmittingSms = false;
-
-            function parseNumericAmount(rawText) {
-                if (rawText === null || rawText === undefined) return NaN;
-                const cleaned = String(rawText).replace(/[^0-9.]/g, '');
-                if (!cleaned) return NaN;
-                const num = Number(cleaned);
-                return Number.isFinite(num) ? num : NaN;
+          // ২. সফল অথেনটিকেশনের পর টেন্যান্ট কন্টেক্সট ডিসপ্যাচ করা
+          window.dispatchEvent(new CustomEvent('sigma:tenant-authenticated', {
+            detail: {
+              composite_user_id: authData.composite_user_id,
+              tenant_id: authData.tenant_id,
+              buyer_email: authData.buyer_email || ''
             }
-
-            function readLandingNetPayable() {
-                const el = document.getElementById('singlePayableText');
-                let raw = el ? el.textContent.trim() : '';
-                if (!raw && typeof window.lastLandingPayable !== 'undefined') {
-                    raw = String(window.lastLandingPayable);
-                }
-                const numeric = parseNumericAmount(raw);
-                const display = raw
-                    ? (raw.includes('৳') ? raw : `৳ ${raw}`)
-                    : (Number.isFinite(numeric) ? `৳ ${numeric.toFixed(2)}` : '-');
-
-                currentNetPayableAmount = numeric;
-                currentNetPayableText = display;
-
-                const bannerVal = document.getElementById('landingTimeoutNetPayableValue');
-                if (bannerVal) bannerVal.textContent = display;
-            }
-
-            function formatAccountTypeLabel(rawType) {
-                const t = String(rawType || '').trim().toLowerCase();
-                if (t === 'agent') return 'এজেন্ট (Agent)';
-                if (t === 'merchant') return 'মার্চেন্ট (Merchant)';
-                return 'পার্সোনাল (Personal)';
-            }
-
-            function highlightLandingSourceButton(channelKey) {
-                document.querySelectorAll('[data-landing-channel]').forEach((btn) => {
-                    if (btn.getAttribute('data-landing-channel') === channelKey) {
-                        btn.classList.add('ring-2', 'ring-emerald-400', 'bg-slate-800');
-                    } else {
-                        btn.classList.remove('ring-2', 'ring-emerald-400', 'bg-slate-800');
-                    }
-                });
-            }
-
-            async function fetchChannelAccountFromBackend(channelKey) {
-                if (loadedAccountsByChannel[channelKey]) return loadedAccountsByChannel[channelKey];
-                const loadingEl = document.getElementById('landingSourceLoading');
-                if (loadingEl) loadingEl.textContent = 'ব্যাকএন্ড থেকে নাম্বার আনা হচ্ছে...';
-
-                try {
-                    const res = await fetch(`/api/payment-accounts?channel=${encodeURIComponent(channelKey)}`, {
-                        method: 'GET',
-                        headers: { 'Accept': 'application/json' }
-                    });
-                    if (res.ok) {
-                        const data = await res.json().catch(() => ({}));
-                        const list = Array.isArray(data.accounts) ? data.accounts : [];
-                        const activeRow = list.find((item) => item && item.is_active !== false) || list[0] || null;
-                        if (activeRow && activeRow.account_number) {
-                            const normalized = {
-                                channel_type: channelKey,
-                                account_number: String(activeRow.account_number).trim(),
-                                account_name: String(activeRow.account_name || 'Sigma PhD').trim(),
-                                account_type: String(activeRow.account_type || 'personal').trim()
-                            };
-                            loadedAccountsByChannel[channelKey] = normalized;
-                            return normalized;
-                        }
-                    }
-                } catch (_) {}
-
-                const fallbackRow = {
-                    channel_type: channelKey,
-                    account_number: '01818589423',
-                    account_name: 'Sigma PhD',
-                    account_type: 'personal'
-                };
-                loadedAccountsByChannel[channelKey] = fallbackRow;
-                return fallbackRow;
-            }
-
-            window.selectLandingPaymentSource = async function (channelKey) {
-                const cleanKey = String(channelKey || '').toLowerCase();
-                if (!['nagad', 'bkash', 'rocket'].includes(cleanKey)) return;
-
-                selectedSourceKey = cleanKey;
-                highlightLandingSourceButton(cleanKey);
-
-                const acc = await fetchChannelAccountFromBackend(cleanKey);
-                const loadingEl = document.getElementById('landingSourceLoading');
-                if (loadingEl) loadingEl.textContent = '';
-
-                const card = document.getElementById('landingSourceCard');
-                const nameEl = document.getElementById('landingSourceName');
-                const typeEl = document.getElementById('landingSourceType');
-                const numEl = document.getElementById('landingSourceNumber');
-                const copyTextEl = document.getElementById('landingCopyBtnText');
-
-                if (card) card.classList.remove('hidden');
-                if (nameEl) nameEl.textContent = acc.account_name;
-                if (typeEl) typeEl.textContent = formatAccountTypeLabel(acc.account_type);
-                if (numEl) numEl.textContent = acc.account_number;
-                if (copyTextEl) copyTextEl.textContent = 'Copy';
-            };
-
-            window.copyLandingSourceAccountNumber = async function () {
-                const num = document.getElementById('landingSourceNumber')?.textContent?.trim() || '';
-                const copyTextEl = document.getElementById('landingCopyBtnText');
-                if (!num || num === '-') return;
-                try {
-                    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(num);
-                    if (copyTextEl) {
-                        copyTextEl.textContent = 'Copied!';
-                        setTimeout(() => { if (copyTextEl) copyTextEl.textContent = 'Copy'; }, 1500);
-                    }
-                } catch (_) {}
-            };
-
-            function clearGatewayTimers() {
-                clearTimeout(gatewayWaitTimer);
-                clearInterval(gatewayCountdownInterval);
-                gatewayWaitTimer = null;
-                gatewayCountdownInterval = null;
-            }
-
-            function clearSmsTransitionTimers() {
-                clearTimeout(fadeEraseTimer);
-                clearTimeout(submitRevealTimer);
-                fadeEraseTimer = null;
-                submitRevealTimer = null;
-            }
-
-            function resetSmsBoxStyle(textareaEl) {
-                if (!textareaEl) return;
-                textareaEl.style.opacity = '1';
-                textareaEl.style.backgroundColor = '#131822';
-                textareaEl.style.borderColor = '#334155';
-                textareaEl.style.color = '#ffffff';
-            }
-
-            function applyBlueThemeToSmsBox(textareaEl) {
-                if (!textareaEl) return;
-                textareaEl.style.backgroundColor = '#1d4ed8';
-                textareaEl.style.borderColor = '#60a5fa';
-                textareaEl.style.color = '#ffffff';
-            }
-
-            window.resetLandingPaymentFlow = function () {
-                clearGatewayTimers();
-                clearSmsTransitionTimers();
-
-                const initWrap = document.querySelector('[data-role="landing-initial-summary"]');
-                const postStage = document.getElementById('landingPostTimeoutStage');
-                const smsWrap = document.getElementById('landingSmsBoxWrap');
-                const ta = document.getElementById('landingSmsTextarea');
-                const sub = document.getElementById('landingSubmitSmsBtn');
-                const rows = document.getElementById('landingFourRows');
-                const ccPanel = document.getElementById('landingCrosscheckPanel');
-                const st = document.getElementById('landingExtractStatus');
-                const sr = document.getElementById('landingServerResponse');
-                const cd = document.getElementById('landingGatewayCountdown');
-
-                if (initWrap) initWrap.classList.remove('hidden');
-                if (postStage) postStage.classList.add('hidden');
-                if (smsWrap) smsWrap.classList.add('hidden');
-                if (ta) { ta.value = ''; resetSmsBoxStyle(ta); }
-                if (sub) { sub.classList.add('hidden'); sub.classList.remove('is-visible'); sub.disabled = false; sub.textContent = 'Submit'; }
-                if (rows) rows.classList.add('hidden');
-                if (ccPanel) ccPanel.classList.add('hidden');
-                if (st) st.textContent = '';
-                if (sr) sr.textContent = '';
-                if (cd) cd.textContent = '';
-
-                extractedPayload = null;
-                isSubmittingSms = false;
-            };
-
-            function revealLandingAfterGatewayTimeout() {
-                if (gatewayOpenedOrCompleted) return;
-                clearGatewayTimers();
-                readLandingNetPayable();
-
-                const modalEl = document.getElementById('buyLicenseLandingModal');
-                if (modalEl && modalEl.classList.contains('hidden')) modalEl.classList.remove('hidden');
-
-                const initWrap = document.querySelector('[data-role="landing-initial-summary"]');
-                const postStage = document.getElementById('landingPostTimeoutStage');
-                if (initWrap) initWrap.classList.add('hidden');
-                if (postStage) postStage.classList.remove('hidden');
-
-                if (!selectedSourceKey) window.selectLandingPaymentSource('nagad');
-            }
-
-            window.triggerLandingGatewayTimeoutFallback = revealLandingAfterGatewayTimeout;
-
-            window.openLandingSmsSubmitBox = function () {
-                clearGatewayTimers();
-                clearSmsTransitionTimers();
-                readLandingNetPayable();
-
-                const initWrap = document.querySelector('[data-role="landing-initial-summary"]');
-                const postStage = document.getElementById('landingPostTimeoutStage');
-                const smsWrap = document.getElementById('landingSmsBoxWrap');
-                const headerEl = document.getElementById('landingSmsHeader');
-                const ta = document.getElementById('landingSmsTextarea');
-                const sub = document.getElementById('landingSubmitSmsBtn');
-                const rows = document.getElementById('landingFourRows');
-
-                if (initWrap) initWrap.classList.add('hidden');
-                if (postStage) postStage.classList.remove('hidden');
-                if (smsWrap) smsWrap.classList.remove('hidden');
-
-                if (headerEl) {
-                    const label = selectedSourceKey ? selectedSourceKey.toUpperCase() : 'SMS';
-                    headerEl.textContent = `${label} পেমেন্ট SMS পেস্ট করুন`;
-                }
-                if (ta) { ta.value = ''; resetSmsBoxStyle(ta); ta.focus(); }
-                if (sub) { sub.classList.add('hidden'); sub.classList.remove('is-visible'); }
-                if (rows) rows.classList.add('hidden');
-            };
-
-            function detectPaymentMethod(text) {
-                if (selectedSourceKey) return selectedSourceKey;
-                if (/\bbkash\b/i.test(text)) return 'bkash';
-                if (/\bnagad\b/i.test(text)) return 'nagad';
-                if (/\brocket\b|\bnexuspay\b|\b16216\b|\ba\/c:/i.test(text)) return 'rocket';
-                return 'nagad';
-            }
-
-            function extractTimeAndDate(text) {
-                const timeMatch = text.match(/(?:^|[^0-9:])([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?(?:\s*(AM|PM))?(?=$|[^0-9:])/i);
-                const dateMatch = text.match(/(?:^|[^0-9\/-])(\d{1,2}[\/-]\d{1,2}[\/-]\d{4})(?=$|[^0-9\/-])/);
-                const namedDateMatch = !dateMatch
-                    ? text.match(/(?:^|[^A-Za-z0-9])(\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*,?\s+\d{2,4})(?=$|[^A-Za-z0-9])/i)
-                    : null;
-
-                return {
-                    payment_time: timeMatch ? timeMatch[0].trim() : null,
-                    payment_date: dateMatch ? dateMatch[1].trim() : (namedDateMatch ? namedDateMatch[1].trim() : null)
-                };
-            }
-
-            function extractFourRowFields(text) {
-                const clean = String(text || '').replace(/\s+/g, ' ').trim();
-                if (!clean) return null;
-
-                const paymentMethod = detectPaymentMethod(clean);
-                const toMatch = clean.match(/\b(?:to|uddokta)\s*(?:A\/C\s*[:\-]?\s*)?[:\-]?\s*['"]?(\+?880\d{10}|01\d{9}|\*+\d{2,6})['"]?/i);
-                const fallbackChannelAcc = loadedAccountsByChannel[paymentMethod]?.account_number || '01818589423';
-                const receiverAccount = toMatch ? toMatch[1].replace(/^\+?88/, '') : fallbackChannelAcc;
-
-                const amtMatch = clean.match(/\b(?:Tk\.?|BDT)\s*([0-9,]+(?:\.[0-9]{1,2})?)/i);
-                const amount = amtMatch ? Number(amtMatch[1].replace(/,/g, '')) : null;
-
-                const trxMatch = clean.match(/\b(?:TxnId|TxnID|TrxID|TrxId)\s*[:#-]?\s*([A-Z0-9]{5,25})\b/i);
-                const trxId = trxMatch ? trxMatch[1].trim().toUpperCase() : null;
-
-                if (!Number.isFinite(amount) || amount === null || !trxId) return null;
-                const dt = extractTimeAndDate(clean);
-
-                return {
-                    context: 'landing_buy_id',
-                    payment_method: paymentMethod,
-                    receiver_account: receiverAccount,
-                    amount,
-                    trx_id: trxId,
-                    payment_time: dt.payment_time || 'N/A',
-                    payment_date: dt.payment_date || 'N/A',
-                    raw_message: clean
-                };
-            }
-
-            function isSmsAmountEqualToNetPayable(smsAmount) {
-                readLandingNetPayable();
-                if (!Number.isFinite(currentNetPayableAmount) || currentNetPayableAmount <= 0) return true;
-                return Math.abs(Number(smsAmount) - Number(currentNetPayableAmount)) < 0.01;
-            }
-
-            function startLandingGradualEraseAndFadeSubmit(data) {
-                clearSmsTransitionTimers();
-                const ta = document.getElementById('landingSmsTextarea');
-                const statusNode = document.getElementById('landingExtractStatus');
-                const rowsNode = document.getElementById('landingFourRows');
-                const subBtn = document.getElementById('landingSubmitSmsBtn');
-
-                document.getElementById('landingRowReceiver').textContent = data.receiver_account;
-                document.getElementById('landingRowAmount').textContent = `Tk ${data.amount}`;
-                document.getElementById('landingRowTrx').textContent = data.trx_id;
-                document.getElementById('landingRowTimeBtn').textContent = `Time: ${data.payment_time}`;
-                document.getElementById('landingRowDateBtn').textContent = `Date: ${data.payment_date}`;
-                if (rowsNode) rowsNode.classList.remove('hidden');
-
-                if (!isSmsAmountEqualToNetPayable(data.amount)) {
-                    extractedPayload = null;
-                    if (subBtn) { subBtn.classList.add('hidden'); subBtn.classList.remove('is-visible'); }
-                    if (statusNode) {
-                        statusNode.className = 'text-[11px] text-rose-400 font-bold min-h-[16px]';
-                        statusNode.textContent = `অ্যামাউন্ট মিলছে না! SMS (Tk ${data.amount}) ও Net Payable (${currentNetPayableText}) সমান হতে হবে।`;
-                    }
-                    return;
-                }
-
-                extractedPayload = data;
-                if (ta) { applyBlueThemeToSmsBox(ta); ta.style.opacity = '0.35'; }
-
-                fadeEraseTimer = setTimeout(() => {
-                    if (ta) { ta.value = ''; ta.style.opacity = '1'; applyBlueThemeToSmsBox(ta); }
-                    if (subBtn) {
-                        subBtn.classList.remove('hidden');
-                        subBtn.disabled = false;
-                        requestAnimationFrame(() => subBtn.classList.add('is-visible'));
-                    }
-                    if (statusNode) {
-                        statusNode.className = 'text-[11px] text-emerald-300 font-medium min-h-[16px]';
-                        statusNode.textContent = 'Submit বাটনে ক্লিক করে সাবমিট করুন।';
-                    }
-                }, 600);
-            }
-
-            async function postLandingVerificationToBackend(payload) {
-                const buyerName = document.getElementById('landingBuyerName')?.value?.trim() || '';
-                const buyerMobile = document.getElementById('landingBuyerMobile')?.value?.trim() || '';
-                const buyerEmail = document.getElementById('landingBuyerEmail')?.value?.trim() || '';
-
-                const bodyPayload = {
-                    role: 'sender',
-                    context: payload.context,
-                    company_id: '101',
-                    buyer_name: buyerName,
-                    buyer_mobile: buyerMobile,
-                    buyer_email: buyerEmail,
-                    payment_method: 'Payment by Mobile Banking',
-                    mfs_channel: payload.payment_method,
-                    trx_id: payload.trx_id,
-                    gateway_ref: payload.trx_id,
-                    sender_mobile: buyerMobile,
-                    receiver_account: payload.receiver_account,
-                    amount: payload.amount,
-                    net_payable: Number.isFinite(currentNetPayableAmount) ? currentNetPayableAmount : payload.amount,
-                    payment_time: payload.payment_time,
-                    payment_date: payload.payment_date,
-                    sms_text: payload.raw_message
-                };
-
-                let lastError = null;
-                for (const route of PAYMENT_SMS_ENDPOINTS) {
-                    try {
-                        const isProxy = route.endsWith('/root-proxy');
-                        const res = await fetch(route, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(
-                                isProxy
-                                    ? { action: 'submit_payment_sms', company_id: '101', payload: bodyPayload }
-                                    : bodyPayload
-                            )
-                        });
-                        const data = await res.json().catch(() => ({}));
-                        if (res.ok && data.ok !== false && data.success !== false) {
-                            return { ...data, routedVia: route };
-                        }
-                        if (res.status === 404) {
-                            lastError = new Error(`${route} -> HTTP 404`);
-                            continue;
-                        }
-                        throw new Error(data.message || data.error || `${route} -> HTTP ${res.status}`);
-                    } catch (err) {
-                        lastError = err;
-                    }
-                }
-                throw lastError || new Error('All payment SMS routes failed');
-            }
-
-            async function submitSmsNow(payload) {
-                const ccPanel = document.getElementById('landingCrosscheckPanel');
-                const ccTimerEl = document.getElementById('landingCrosscheckTimer');
-                const respNode = document.getElementById('landingServerResponse');
-
-                if (ccPanel) ccPanel.classList.remove('hidden');
-                if (ccTimerEl) {
-                    ccTimerEl.className = 'text-sky-300 font-bold';
-                    ccTimerEl.textContent = 'SMS ভেরিফিকেশন লগ সংরক্ষণ করা হচ্ছে...';
-                }
-
-                try {
-                    const result = await postLandingVerificationToBackend(payload);
-                    const statusVal = String(result?.status || '').toLowerCase();
-                    if (statusVal === 'verified' || statusVal === 'approved' || statusVal === 'ok') {
-                        document.getElementById('landingSuccessEmailLine').textContent =
-                            document.getElementById('landingBuyerEmail')?.value?.trim() || '';
-                        document.getElementById('landingSuccessTrxLine').textContent = `TrxID: ${payload.trx_id}`;
-                        document.getElementById('landingFullSuccessScreen').classList.remove('hidden');
-                    } else {
-                        if (ccTimerEl) {
-                            ccTimerEl.className = 'text-amber-400 font-bold';
-                            ccTimerEl.textContent = 'Wait for Admin Approval';
-                        }
-                        if (respNode) {
-                            respNode.className = 'text-[11px] font-semibold text-amber-300 min-h-[18px]';
-                            respNode.textContent = result.message || 'SMS সাবমিট হয়েছে — Wait for Admin Approval।';
-                        }
-                    }
-                } catch (err) {
-                    if (ccTimerEl) {
-                        ccTimerEl.className = 'text-rose-400 font-bold';
-                        ccTimerEl.textContent = 'সাবমিট ব্যর্থ';
-                    }
-                    if (respNode) {
-                        respNode.className = 'text-[11px] font-semibold text-rose-400 min-h-[18px]';
-                        respNode.textContent = err?.message || 'SMS ভেরিফিকেশন লগ সংরক্ষণ করা যায়নি।';
-                    }
-                } finally {
-                    isSubmittingSms = false;
-                    const subBtn = document.getElementById('landingSubmitSmsBtn');
-                    if (subBtn) { subBtn.disabled = false; subBtn.textContent = 'Submit'; }
-                }
-            }
-
-            window.closeLandingFullSuccessScreen = function () {
-                document.getElementById('landingFullSuccessScreen')?.classList.add('hidden');
-                if (typeof window.closeBuyLicenseLandingModal === 'function') {
-                    window.closeBuyLicenseLandingModal();
-                } else {
-                    document.getElementById('buyLicenseLandingModal')?.classList.add('hidden');
-                    window.resetLandingPaymentFlow();
-                }
-            };
-
-            function installLandingHooks() {
-                try {
-                    if (typeof window.openBuyLicenseLandingModal === 'function' && !window.openBuyLicenseLandingModal.__sigmaHooked) {
-                        const prev = window.openBuyLicenseLandingModal;
-                        const wrapped = function (...args) {
-                            window.resetLandingPaymentFlow();
-                            const r = prev.apply(this, args);
-                            readLandingNetPayable();
-                            return r;
-                        };
-                        wrapped.__sigmaHooked = true;
-                        window.openBuyLicenseLandingModal = wrapped;
-                    }
-                    if (typeof window.handleLandingBuySubmit === 'function' && !window.handleLandingBuySubmit.__sigmaHooked) {
-                        const prev = window.handleLandingBuySubmit;
-                        const wrapped = function (event) {
-                            if (event) event.preventDefault();
-                            readLandingNetPayable();
-                            window.openLandingSmsSubmitBox();
-                            try { prev.call(this, event); } catch (_) {}
-                        };
-                        wrapped.__sigmaHooked = true;
-                        window.handleLandingBuySubmit = wrapped;
-                    }
-                } catch (_) {}
-            }
-
-            installLandingHooks();
-            window.addEventListener('DOMContentLoaded', installLandingHooks);
-            window.addEventListener('load', installLandingHooks);
-
-            document.getElementById('landingSmsTextarea')?.addEventListener('input', (e) => {
-                const parsed = extractFourRowFields(e.target.value);
-                if (parsed) startLandingGradualEraseAndFadeSubmit(parsed);
-            });
-
-            document.getElementById('landingSubmitSmsBtn')?.addEventListener('click', () => {
-                if (!extractedPayload || isSubmittingSms) return;
-                if (!isSmsAmountEqualToNetPayable(extractedPayload.amount)) return;
-                isSubmittingSms = true;
-                const btn = document.getElementById('landingSubmitSmsBtn');
-                if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
-                submitSmsNow(extractedPayload);
-            });
-        })();
-    </script>
-
-    <!-- Forgot Password Modal Controller -->
-    <script>
-        (function initForgotPasswordModal() {
-            const MOBILE_HARD_REGEX = /^(?:\+?88)?01[3-9]\d{8}$/;
-            const USER_NAME_REGEX = /^[A-Za-z0-9_@.-]{2,64}$/;
-
-            function normalizePhone(raw) { return String(raw || '').replace(/[\s\-()]/g, '').trim(); }
-            function normalizeUserName(raw) { return String(raw || '').trim(); }
-
-            window.validateRecoveryCredentialsHardCheck = function () {
-                const userInput = document.getElementById('recoveryUserNameInput');
-                const mobileInput = document.getElementById('recoveryMobileInput');
-                const msgEl = document.getElementById('recoveryMobileCheckMsg');
-                if (!userInput || !mobileInput || !msgEl) return false;
-
-                const cleanUserName = normalizeUserName(userInput.value);
-                const cleanedMobile = normalizePhone(mobileInput.value);
-                const isUserNameValid = USER_NAME_REGEX.test(cleanUserName);
-                const isMobileValid = MOBILE_HARD_REGEX.test(cleanedMobile);
-
-                if (!cleanUserName && !cleanedMobile) {
-                    msgEl.className = 'font-bengali text-[11px] text-slate-400 mt-1';
-                    msgEl.textContent = 'প্রথমে user_name এবং এরপর buyer_mobile লিখে সাবমিট করুন।';
-                    return false;
-                }
-                if (!isUserNameValid) {
-                    msgEl.className = 'font-bengali text-[11px] text-rose-400 mt-1';
-                    msgEl.textContent = 'সঠিক user_name দিন (কমপক্ষে ২ অক্ষর, স্পেস ছাড়া)।';
-                    return false;
-                }
-                if (!isMobileValid) {
-                    msgEl.className = 'font-bengali text-[11px] text-rose-400 mt-1';
-                    msgEl.textContent = 'হার্ড চেক ব্যর্থ: সঠিক 11-ডিজিট buyer_mobile দিন।';
-                    return false;
-                }
-                msgEl.className = 'font-bengali text-[11px] text-emerald-400 mt-1';
-                msgEl.textContent = 'user_name এবং buyer_mobile ফরম্যাট সঠিক (Hard Check Passed)।';
-                return true;
-            };
-
-            window.openForgotPasswordModal = function () {
-                const modal = document.getElementById('forgotPasswordModal');
-                const userInput = document.getElementById('recoveryUserNameInput');
-                const mobileInput = document.getElementById('recoveryMobileInput');
-                const mainUserEl = document.getElementById('mainUserName');
-                const statusBox = document.getElementById('recoveryStatusBox');
-                if (statusBox) { statusBox.classList.add('hidden'); statusBox.textContent = ''; }
-                if (userInput) userInput.value = mainUserEl?.value?.trim() || '';
-                if (mobileInput) mobileInput.value = '';
-                validateRecoveryCredentialsHardCheck();
-                modal?.classList.remove('hidden');
-            };
-
-            window.closeForgotPasswordModal = function () {
-                document.getElementById('forgotPasswordModal')?.classList.add('hidden');
-            };
-
-            window.handleForgotPasswordSubmit = async function (event) {
-                if (event) event.preventDefault();
-                const cleanUserName = normalizeUserName(document.getElementById('recoveryUserNameInput')?.value);
-                const cleanedMobile = normalizePhone(document.getElementById('recoveryMobileInput')?.value);
-                const statusBox = document.getElementById('recoveryStatusBox');
-                const submitBtn = document.getElementById('sendPasswordToEmailBtn');
-
-                if (!validateRecoveryCredentialsHardCheck()) return;
-                if (submitBtn) submitBtn.disabled = true;
-
-                try {
-                    if (typeof window.requestPasswordRecovery !== 'function') {
-                        throw new Error('requestPasswordRecovery পাওয়া যায়নি।');
-                    }
-                    const result = await window.requestPasswordRecovery({ user_name: cleanUserName, buyer_mobile: cleanedMobile });
-                    if (statusBox) {
-                        statusBox.classList.remove('hidden');
-                        statusBox.className = 'bg-emerald-950/40 border border-emerald-500/40 rounded-xl p-2.5 font-bengali text-[11px] text-emerald-300';
-                        statusBox.textContent = result?.message || 'ইমেইলে পাসওয়ার্ড পাঠানো হয়েছে।';
-                    }
-                } catch (err) {
-                    if (statusBox) {
-                        statusBox.classList.remove('hidden');
-                        statusBox.className = 'bg-rose-950/40 border border-rose-500/40 rounded-xl p-2.5 font-bengali text-[11px] text-rose-300';
-                        statusBox.textContent = err?.message || 'রিকভারি ব্যর্থ হয়েছে।';
-                    }
-                } finally {
-                    if (submitBtn) submitBtn.disabled = false;
-                }
-            };
-        })();
-    </script>
-
-    <!-- Parent Bridge Controller -->
-    <script>
-        (function initParentIframeBridge() {
-            const CHANNEL = 'SIGMAPHD_DASHBOARD_BRIDGE';
-            const accountsFrame = document.getElementById('accountsFrame');
-            const dashboardFrame = document.getElementById('dashboardFrame');
-            let activeScopeKey = '';
-
-            function sanitizeIdentifier(raw) {
-                if (typeof raw !== 'string') return '';
-                return raw.replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 64);
-            }
-
-            function postToFrame(frameEl, type, payload = {}) {
-                if (!frameEl || !frameEl.contentWindow) return;
-                const user = sanitizeIdentifier(document.getElementById('currentLoggedInUser')?.textContent?.trim() || '');
-                const fullPayload = {
-                    scopeKey: user ? `101_${user}` : activeScopeKey,
-                    composite_user_id: sanitizeIdentifier(payload.composite_user_id || window.ACTIVE_COMPOSITE_USER_ID || ''),
-                    user_name: user,
-                    ...payload
-                };
-                frameEl.contentWindow.postMessage({
-                    channel: CHANNEL,
-                    type,
-                    scopeKey: fullPayload.scopeKey,
-                    compositeUserId: fullPayload.composite_user_id,
-                    payload: fullPayload
-                }, window.location.origin);
-            }
-
-            window.syncDashboardIframeUser = function (scopeKey, extraPayload = {}) {
-                const cleanKey = sanitizeIdentifier(scopeKey);
-                if (cleanKey) activeScopeKey = cleanKey;
-                if (extraPayload?.composite_user_id) window.ACTIVE_COMPOSITE_USER_ID = sanitizeIdentifier(extraPayload.composite_user_id);
-                postToFrame(dashboardFrame, 'SET_USER_SCOPE', extraPayload);
-                postToFrame(accountsFrame, 'SET_USER_SCOPE', extraPayload);
-            };
-
-            window.setDashboardFrameTab = function (tabName) {
-                if (window.__SIGMA_LOCKED_BY_VALIDITY) return;
-                const allowed = ['dashboard', 'ledger', 'reports', 'loans'];
-                postToFrame(dashboardFrame, 'SWITCH_TAB', { tab: allowed.includes(tabName) ? tabName : 'dashboard' });
-            };
-
-            window.triggerPage2SessionRefresh = async function () {
-                if (window.__SIGMA_LOCKED_BY_VALIDITY) return;
-                const btn = document.getElementById('page2RefreshBtn');
-                const icon = btn?.querySelector('i');
-                if (btn) btn.disabled = true;
-                icon?.classList.add('fa-spin');
-                try {
-                    if (typeof window.refreshLoggedInDashboard === 'function') await window.refreshLoggedInDashboard();
-                    postToFrame(accountsFrame, 'SET_USER_SCOPE', { refresh: true });
-                    postToFrame(dashboardFrame, 'SET_USER_SCOPE', { refresh: true });
-                } finally {
-                    icon?.classList.remove('fa-spin');
-                    if (btn) btn.disabled = false;
-                }
-            };
-
-            window.addEventListener('message', (event) => {
-                if (!event.origin || event.origin !== window.location.origin) return;
-                const isFromAccounts = accountsFrame && event.source === accountsFrame.contentWindow;
-                const isFromDashboard = dashboardFrame && event.source === dashboardFrame.contentWindow;
-                if (!isFromAccounts && !isFromDashboard) return;
-                const data = event.data;
-                if (!data || data.channel !== CHANNEL) return;
-
-                if (data.type === 'FRAME_HEIGHT' && typeof data.height === 'number') {
-                    const target = isFromAccounts ? accountsFrame : dashboardFrame;
-                    if (target) target.style.height = `${Math.min(4000, Math.max(isFromAccounts ? 74 : 520, Math.ceil(data.height) + 16))}px`;
-                } else if (data.type === 'TOAST' && typeof window.showToast === 'function') {
-                    window.showToast(String(data.message || 'Updated').slice(0, 200), data.variant || 'success');
-                } else if (data.type === 'LOGOUT' && typeof window.handleLogOut === 'function') {
-                    window.handleLogOut();
-                }
-            });
-        })();
-    </script>
-
-    <!-- Floating Approval Card -->
-    <div id="floatingApprovalCard" class="hidden fixed inset-0 z-[130] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="w-full max-w-lg bg-[#131822] border-2 border-amber-500/60 rounded-3xl p-6 sm:p-8 shadow-2xl text-center space-y-4">
-            <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 text-3xl">
-                <i class="fa-solid fa-hourglass-half animate-pulse"></i>
-            </div>
-            <h2 id="floatingApprovalTitle" class="text-xl sm:text-2xl font-extrabold text-amber-400 tracking-wide">
-                Wait for Admin Approval
-            </h2>
-            <p id="floatingApprovalDesc" class="text-sm sm:text-base text-slate-200 leading-relaxed font-bengali">
-                আপনার অ্যাকাউন্টের ভ্যালিডিটি শেষ হয়েছে।
-            </p>
-            <div id="floatingApprovalMeta" class="bg-[#080a0f] border border-slate-800 rounded-2xl px-4 py-3 text-xs sm:text-sm font-mono text-amber-300">
-                Status: Pending
-            </div>
-            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-                <button type="button" id="floatingExtendValidityBtn" onclick="openExtendValidityFromFloatingCard()" class="hidden w-full sm:w-auto px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer transition-all shadow-lg">
-                    <i class="fa-solid fa-calendar-plus mr-1.5"></i>
-                    Extend Validity
-                </button>
-                <button type="button" onclick="handleLogOut()" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/50 text-rose-300 font-bold text-xs sm:text-sm cursor-pointer transition-all">
-                    <i class="fa-solid fa-arrow-right-from-bracket mr-1.5"></i>
-                    Log Out
-                </button>
-            </div>
-        </div>
-    </div>
+          }));
+
+          loginForm.reset();
+          toggleLoginModal(false);
+        } catch (err) {
+          showLoginError('Network error while connecting to authentication server.');
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Login';
+          }
+        }
+      });
+    }
+
+    // ৩. টেন্যান্ট অথেনটিকেটেড ইভেন্ট লিসেনার (iframe/dashboard/config সিঙ্কের জন্য)
+    window.addEventListener('sigma:tenant-authenticated', (event) => {
+      const { composite_user_id, tenant_id, buyer_email } = event.detail || {};
+
+      const badge = document.getElementById('activeTenantBadge');
+      const authBtn = document.getElementById('headerAuthBtn');
+      const panel = document.getElementById('tenantStatusPanel');
+
+      if (badge) {
+        badge.textContent = `Tenant: ${tenant_id}`;
+        badge.classList.remove('hidden');
+      }
+      if (authBtn) {
+        authBtn.textContent = 'Switch Account';
+      }
+      if (panel) {
+        panel.classList.remove('hidden');
+        document.getElementById('tenantInfoComposite').textContent = `composite_user_id: ${composite_user_id}`;
+        document.getElementById('tenantInfoId').textContent = `tenant_id: ${tenant_id}`;
+        document.getElementById('tenantInfoEmail').textContent = `buyer_email: ${buyer_email || 'N/A'}`;
+      }
+
+      // প্রয়োজনে dashboard.html বা অন্যান্য iframe-এ সেশন ডেটা পাঠান
+      document.querySelectorAll('iframe').forEach((frame) => {
+        frame.contentWindow?.postMessage({
+          type: 'sigma:tenant-authenticated',
+          payload: { composite_user_id, tenant_id, buyer_email }
+        }, window.location.origin);
+      });
+    });
+
+    // পেজ লোড হলে সবকিছু চালু করা
+    document.addEventListener('DOMContentLoaded', () => {
+      syncSigmaHourHand();
+      updateSigmaClockLabels();
+      cycleHeaderBarColors();
+      initSigmaAuthFlow();
+
+      setInterval(() => {
+        updateSigmaClockLabels();
+        cycleHeaderBarColors();
+      }, 1000);
+    });
+  </script>
 </body>
 </html>
