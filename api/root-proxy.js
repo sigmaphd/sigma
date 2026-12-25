@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import net from 'node:net';
 
 const SESSION_SECRET = process.env.SESSION_SECRET || process.env.JWT_SECRET || '';
 const SESSION_COOKIE_NAME = 'sigma_session';
@@ -117,12 +118,52 @@ function clearSessionCookie(res) {
   res.setHeader('Set-Cookie', attrs.join('; '));
 }
 
-function getClientIp(req) {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.length > 0) {
-    return forwarded.split(',')[0].trim();
+function normalizeIpCandidate(raw) {
+  if (!raw) return null;
+  let value = String(raw).trim();
+  if (!value) return null;
+
+  const forMatch = value.match(/for=(?:"?\[?([^;\s\]"]+)\]?"?)/i);
+  if (forMatch?.[1]) value = forMatch[1].trim();
+
+  if (/^::ffff:/i.test(value)) {
+    value = value.replace(/^::ffff:/i, '');
   }
-  return req.socket?.remoteAddress || null;
+
+  const bracketMatch = value.match(/^\[([^\]]+)\](?::\d+)?$/);
+  if (bracketMatch?.[1]) {
+    value = bracketMatch[1].trim();
+  } else if (net.isIP(value) === 0 && /^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(value)) {
+    value = value.split(':')[0];
+  }
+
+  value = value.split('%')[0].trim();
+
+  if (!value || value === '::1' || value === '0:0:0:0:0:0:0:1') {
+    return null;
+  }
+
+  return net.isIP(value) ? value : null;
+}
+
+function getClientIp(req) {
+  const headerCandidates = [
+    req.headers?.['x-vercel-forwarded-for'],
+    req.headers?.['cf-connecting-ip'],
+    req.headers?.['x-real-ip'],
+    req.headers?.['x-forwarded-for']
+  ];
+
+  for (const header of headerCandidates) {
+    if (!header) continue;
+    const parts = Array.isArray(header) ? header.join(',') : String(header);
+    for (const part of parts.split(',')) {
+      const validIp = normalizeIpCandidate(part);
+      if (validIp) return validIp;
+    }
+  }
+
+  return normalizeIpCandidate(req.socket?.remoteAddress);
 }
 
 async function sbFetch(path, { companyId = '101', method = 'GET', body = null, prefer = 'return=representation' } = {}) {
