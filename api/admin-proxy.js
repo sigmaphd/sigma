@@ -1,13 +1,22 @@
 import crypto from 'node:crypto';
 
-const SESSION_SECRET = process.env.SESSION_SECRET || process.env.JWT_SECRET || 'change-me-in-prod';
+const SESSION_SECRET = String(process.env.SESSION_SECRET || process.env.JWT_SECRET || '').trim();
+const DEFAULT_TENANT_ID = '101';
+
+if (!SESSION_SECRET || SESSION_SECRET.length < 16) {
+  console.warn('[ADMIN-PROXY SECURITY]: SESSION_SECRET / JWT_SECRET is missing or weak.');
+}
+
+function getSecretKey() {
+  return SESSION_SECRET || 'dev-only-change-me-in-prod';
+}
 
 /**
  * Resolve Supabase URL & Secret Key dynamically by tenant_id (e.g., 101 -> SB_101_URL / SB_101_SEC)
  * Falls back to master/default env vars if tenant-specific keys are not present.
  */
-function getTenantDbConfig(tenantId = '101') {
-  const id = String(tenantId || '101').replace(/\D/g, '') || '101';
+function getTenantDbConfig(tenantId = DEFAULT_TENANT_ID) {
+  const id = String(tenantId || DEFAULT_TENANT_ID).replace(/\D/g, '').slice(0, 10) || DEFAULT_TENANT_ID;
   const url = process.env[`SB_${id}_URL`] || process.env.SB_101_URL || process.env.SUPABASE_URL;
   const serviceKey =
     process.env[`SB_${id}_SEC`] ||
@@ -27,28 +36,36 @@ function json(res, status, body) {
 }
 
 function sha256(input) {
-  return crypto.createHash('sha256').update(String(input)).digest('hex');
+  const buf = Buffer.isBuffer(input) ? input : Buffer.from(String(input ?? ''), 'utf8');
+  return crypto.createHash('sha256').update(buf).digest('hex');
 }
 
 function signToken(payload) {
   const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('base64url');
+  const sig = crypto.createHmac('sha256', getSecretKey()).update(data).digest('base64url');
   return `${data}.${sig}`;
 }
 
 function verifyToken(token) {
-  if (!token || !token.includes('.')) return null;
+  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
   const [data, sig] = token.split('.');
-  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('base64url');
-  if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+  if (!data || !sig) return null;
+  const expected = crypto.createHmac('sha256', getSecretKey()).update(data).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
     return null;
   }
-  const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
-  if (!parsed.exp || Date.now() > parsed.exp) return null;
-  return parsed;
+  try {
+    const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
+    if (!parsed.exp || Date.now() > Number(parsed.exp)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
-async function sbFetch(path, { tenantId = '101', method = 'GET', body = null, prefer = 'return=representation' } = {}) {
+async function sbFetch(path, { tenantId = DEFAULT_TENANT_ID, method = 'GET', body = null, prefer = 'return=representation' } = {}) {
   const { url, serviceKey } = getTenantDbConfig(tenantId);
   const res = await fetch(`${url}/rest/v1/${path}`, {
     method,
@@ -67,6 +84,119 @@ async function sbFetch(path, { tenantId = '101', method = 'GET', body = null, pr
     throw new Error(typeof data === 'object' && data?.message ? data.message : `Supabase HTTP ${res.status}`);
   }
   return data;
+}
+
+function buildSlotPaths(tenantId, row = {}) {
+  const tid = String(tenantId || DEFAULT_TENANT_ID).replace(/\D/g, '') || DEFAULT_TENANT_ID;
+  return {
+    html: row.html_repo_path || `tenants/${tid}/${tid}.html`,
+    script_js: row.js_repo_path || `tenants/${tid}/${tid}.script.js`,
+    proxy_config: row.proxy_repo_path || `tenants/${tid}/${tid}.proxy_config.json`
+  };
+}
+
+async function fetchGitHubFileMeta(repoPath, branch = 'main') {
+  const owner = process.env.GITHUB_OWNER;
+  const repo = process.env.GITHUB_REPO;
+  const token = process.env.GITHUB_TOKEN;
+  if (!owner || !repo || !token) {
+    return { checked: false, exists: false, reason: 'GITHUB_ENV_MISSING', repoPath };
+  }
+
+  const encodedPath = repoPath.split('/').map(encodeURIComponent).join('/');
+  const url = `https://api.github.com/repos/${owner}/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`;
+
+  const res = await fetch(url, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    }
+  });
+
+  if (res.status === 404) {
+    return { checked: true, exists: false, sha: null, contentSha256: null, repoPath };
+  }
+  if (!res.ok) {
+    return { checked: false, exists: false, reason: `GITHUB_HTTP_${res.status}`, repoPath };
+  }
+
+  const jsonData = await res.json();
+  const contentBuf = jsonData.content
+    ? Buffer.from(String(jsonData.content).replace(/\n/g, ''), 'base64')
+    : null;
+
+  return {
+    checked: true,
+    exists: true,
+    sha: jsonData.sha || null,
+    contentSha256: contentBuf ? sha256(contentBuf) : null,
+    repoPath
+  };
+}
+
+async function verifyAndSyncFollowupRow({ tenantId, followupCode, branch = 'main' }) {
+  const tid = String(tenantId || DEFAULT_TENANT_ID).replace(/\D/g, '') || DEFAULT_TENANT_ID;
+  const rows = await sbFetch(
+    `tenant_inject_followup_sheet?tenant_id=eq.${encodeURIComponent(tid)}&followup_code=eq.${encodeURIComponent(followupCode)}&limit=1`,
+    { tenantId: tid }
+  );
+  const row = Array.isArray(rows) ? rows[0] : null;
+  if (!row) return null;
+
+  const paths = buildSlotPaths(tid, row);
+  const [htmlMeta, jsMeta, proxyMeta] = await Promise.all([
+    fetchGitHubFileMeta(paths.html, branch),
+    fetchGitHubFileMeta(paths.script_js, branch),
+    fetchGitHubFileMeta(paths.proxy_config, branch)
+  ]);
+
+  const htmlDbHash = row.html_content ? sha256(row.html_content) : '';
+  const jsDbHash = row.js_content ? sha256(row.js_content) : '';
+  const proxyObj = row.proxy_config && typeof row.proxy_config === 'object' ? row.proxy_config : {};
+  const proxyDbHash = Object.keys(proxyObj).length > 0 ? sha256(JSON.stringify(proxyObj)) : '';
+
+  const htmlOk = htmlMeta.checked
+    ? Boolean(htmlMeta.exists && (!htmlDbHash || htmlMeta.contentSha256 === htmlDbHash))
+    : Boolean(htmlDbHash);
+
+  const jsOk = jsMeta.checked
+    ? Boolean(jsMeta.exists && (!jsDbHash || jsMeta.contentSha256 === jsDbHash))
+    : Boolean(jsDbHash);
+
+  const proxyOk = proxyMeta.checked
+    ? Boolean(proxyMeta.exists && (!proxyDbHash || proxyMeta.contentSha256 === proxyDbHash))
+    : Boolean(proxyDbHash);
+
+  const signalStatus = htmlOk && jsOk && proxyOk ? 'GREEN' : 'RED';
+  const nowIso = new Date().toISOString();
+
+  const updatedRows = await sbFetch(`tenant_inject_followup_sheet?id=eq.${row.id}`, {
+    tenantId: tid,
+    method: 'PATCH',
+    body: {
+      html_injected: htmlOk,
+      js_injected: jsOk,
+      proxy_injected: proxyOk,
+      html_sha256: htmlMeta.contentSha256 || htmlDbHash || null,
+      js_sha256: jsMeta.contentSha256 || jsDbHash || null,
+      proxy_sha256: proxyMeta.contentSha256 || proxyDbHash || null,
+      repo_branch: branch,
+      repo_commit_sha: htmlMeta.sha || jsMeta.sha || proxyMeta.sha || null,
+      repo_verified_at: nowIso,
+      signal_status: signalStatus,
+      updated_at: nowIso
+    }
+  });
+
+  return {
+    row: Array.isArray(updatedRows) ? updatedRows[0] : row,
+    repoCheck: {
+      html: { path: paths.html, ...htmlMeta, matched: htmlOk },
+      script_js: { path: paths.script_js, ...jsMeta, matched: jsOk },
+      proxy_config: { path: paths.proxy_config, ...proxyMeta, matched: proxyOk }
+    }
+  };
 }
 
 async function sendCredentialsMail({ recipient_email, user_name, password, require_otp, reason }) {
@@ -113,11 +243,10 @@ export default async function handler(req, res) {
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
   const action = body.action;
-  // Default to tenant 101 (SB_101_URL / SB_101_SEC) unless another tenant_id is specified
   const tenantId =
     body.tenant_id ||
     body.tenant?.tenant_id ||
-    (body.composite_tenant_id ? String(body.composite_tenant_id).split(':')[0] : '101');
+    (body.composite_tenant_id ? String(body.composite_tenant_id).split(':')[0] : DEFAULT_TENANT_ID);
 
   const authHeader = req.headers.authorization || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
@@ -152,11 +281,11 @@ export default async function handler(req, res) {
             expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString()
           }
         });
-        return json(res, 200, { ok: true, require_otp: true, otp_preview: otp });
+        return json(res, 200, { ok: true, success: true, require_otp: true, otp_preview: otp });
       }
 
       const session_token = signToken({ email, tenantId, exp: Date.now() + 24 * 60 * 60 * 1000 });
-      return json(res, 200, { ok: true, authenticated: true, require_otp: false, session_token });
+      return json(res, 200, { ok: true, success: true, authenticated: true, require_otp: false, session_token });
     }
 
     if (action === 'verify_otp') {
@@ -176,7 +305,7 @@ export default async function handler(req, res) {
         body: { consumed_at: new Date().toISOString() }
       });
       const session_token = signToken({ email, tenantId, exp: Date.now() + 24 * 60 * 60 * 1000 });
-      return json(res, 200, { ok: true, authenticated: true, session_token });
+      return json(res, 200, { ok: true, success: true, authenticated: true, session_token });
     }
 
     if (action === 'request_reset_otp') {
@@ -192,7 +321,7 @@ export default async function handler(req, res) {
           expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString()
         }
       });
-      return json(res, 200, { ok: true, otp_preview: otp });
+      return json(res, 200, { ok: true, success: true, otp_preview: otp });
     }
 
     if (action === 'confirm_reset_password') {
@@ -217,7 +346,7 @@ export default async function handler(req, res) {
         method: 'PATCH',
         body: { password_hash: sha256(newPassword), password_updated_at: new Date().toISOString() }
       });
-      return json(res, 200, { ok: true });
+      return json(res, 200, { ok: true, success: true });
     }
 
     if (action === 'send_credentials') {
@@ -249,7 +378,7 @@ export default async function handler(req, res) {
             sent_at: new Date().toISOString()
           }
         });
-        return json(res, 200, { ok: true, message_id: messageId });
+        return json(res, 200, { ok: true, success: true, message_id: messageId });
       } catch (err) {
         await sbFetch('credential_email_logs', {
           tenantId,
@@ -263,7 +392,7 @@ export default async function handler(req, res) {
             error_message: err.message
           }
         }).catch(() => {});
-        return json(res, 502, { ok: false, error: err.message });
+        return json(res, 502, { ok: false, success: false, error: err.message });
       }
     }
 
@@ -279,7 +408,7 @@ export default async function handler(req, res) {
         method: 'PATCH',
         body: { require_otp: Boolean(body.require_otp) }
       });
-      return json(res, 200, { ok: true });
+      return json(res, 200, { ok: true, success: true });
     }
 
     if (action === 'list_tenants') {
@@ -298,7 +427,7 @@ export default async function handler(req, res) {
           proxy_config: b.proxy_config || {}
         };
       });
-      return json(res, 200, { ok: true, tenants: merged });
+      return json(res, 200, { ok: true, success: true, tenants: merged });
     }
 
     if (action === 'upsert_tenant') {
@@ -332,7 +461,7 @@ export default async function handler(req, res) {
           updated_by: session.email
         }
       });
-      return json(res, 200, { ok: true });
+      return json(res, 200, { ok: true, success: true });
     }
 
     if (action === 'toggle_tenant_status') {
@@ -341,13 +470,46 @@ export default async function handler(req, res) {
         method: 'PATCH',
         body: { service_status: body.service_status }
       });
-      return json(res, 200, { ok: true });
+      return json(res, 200, { ok: true, success: true });
+    }
+
+    if (action === 'list_followup_dropdown') {
+      const rows = await sbFetch(
+        `tenant_inject_followup_sheet?tenant_id=eq.${encodeURIComponent(String(tenantId))}&order=followup_code.asc`,
+        { tenantId }
+      );
+      return json(res, 200, { ok: true, success: true, tenant_id: String(tenantId), items: rows || [] });
+    }
+
+    if (action === 'verify_repo_slots') {
+      const branch = String(body.branch || process.env.GITHUB_BRANCH || 'main');
+      const requestedCodes = Array.isArray(body.followup_codes) && body.followup_codes.length
+        ? body.followup_codes
+        : (body.followup_code ? [body.followup_code] : []);
+
+      let codes = requestedCodes;
+      if (!codes.length) {
+        const allRows = await sbFetch(
+          `tenant_inject_followup_sheet?tenant_id=eq.${encodeURIComponent(String(tenantId))}&select=followup_code`,
+          { tenantId }
+        );
+        codes = (allRows || []).map((r) => r.followup_code);
+      }
+
+      const results = [];
+      for (const code of codes) {
+        const verified = await verifyAndSyncFollowupRow({ tenantId, followupCode: code, branch });
+        if (verified) results.push(verified);
+      }
+      return json(res, 200, { ok: true, success: true, tenant_id: String(tenantId), results });
     }
 
     if (action === 'inject_bundle') {
       const compTenantId = String(body.composite_tenant_id || '').trim();
       const slotType = String(body.slot_type || '').trim();
       const slotKey = String(body.slot_key || '').trim();
+      const followupCode = String(body.followup_code || '').trim();
+      const modalId = String(body.modal_id || '').trim();
       const versionAfter = Number(body.version_after || 1);
 
       if (!compTenantId) {
@@ -384,6 +546,10 @@ export default async function handler(req, res) {
         updated_by: session.email
       };
 
+      let normalizedProxyObj = null;
+      let rawHtmlVal = '';
+      let rawJsVal = '';
+
       if (slotType === 'html') {
         const currentHtml =
           existing?.[0]?.html_files && typeof existing[0].html_files === 'object'
@@ -394,23 +560,25 @@ export default async function handler(req, res) {
             ? body.payload
             : { [slotKey || `${targetTenantId}.html`]: String(body.payload ?? '') };
         patch.html_files = { ...currentHtml, ...incomingHtml };
+        rawHtmlVal = String(incomingHtml[slotKey || `${targetTenantId}.html`] ?? '');
       }
 
       if (slotType === 'script_js') {
-        patch.script_js =
-          typeof body.payload === 'string' ? body.payload : JSON.stringify(body.payload ?? '');
+        rawJsVal = typeof body.payload === 'string' ? body.payload : JSON.stringify(body.payload ?? '');
+        patch.script_js = rawJsVal;
       }
 
       if (slotType === 'proxy_config') {
         if (body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload)) {
-          patch.proxy_config = body.payload;
+          normalizedProxyObj = body.payload;
         } else {
           try {
-            patch.proxy_config = JSON.parse(String(body.payload || '{}'));
+            normalizedProxyObj = JSON.parse(String(body.payload || '{}'));
           } catch {
             return json(res, 400, { error: 'proxy_config payload must be valid JSON object' });
           }
         }
+        patch.proxy_config = normalizedProxyObj;
       }
 
       await sbFetch(`tenant_code_bundles?composite_tenant_id=eq.${encodeURIComponent(compTenantId)}`, {
@@ -432,11 +600,47 @@ export default async function handler(req, res) {
         }
       });
 
+      let followupVerification = null;
+      if (followupCode || modalId) {
+        const filterQuery = followupCode
+          ? `tenant_id=eq.${encodeURIComponent(targetTenantId)}&followup_code=eq.${encodeURIComponent(followupCode)}`
+          : `tenant_id=eq.${encodeURIComponent(targetTenantId)}&modal_id=eq.${encodeURIComponent(modalId)}`;
+        const matchedRows = await sbFetch(`tenant_inject_followup_sheet?${filterQuery}&limit=1`, {
+          tenantId: targetTenantId
+        });
+        const targetRow = Array.isArray(matchedRows) ? matchedRows[0] : null;
+        if (targetRow) {
+          const slotPatch = { updated_at: new Date().toISOString() };
+          if (slotType === 'html') {
+            slotPatch.html_content = rawHtmlVal;
+            slotPatch.html_sha256 = sha256(rawHtmlVal);
+          } else if (slotType === 'script_js') {
+            slotPatch.js_content = rawJsVal;
+            slotPatch.js_sha256 = sha256(rawJsVal);
+          } else if (slotType === 'proxy_config') {
+            slotPatch.proxy_config = normalizedProxyObj || {};
+            slotPatch.proxy_sha256 = sha256(JSON.stringify(normalizedProxyObj || {}));
+          }
+          await sbFetch(`tenant_inject_followup_sheet?id=eq.${targetRow.id}`, {
+            tenantId: targetTenantId,
+            method: 'PATCH',
+            body: slotPatch
+          });
+          followupVerification = await verifyAndSyncFollowupRow({
+            tenantId: targetTenantId,
+            followupCode: targetRow.followup_code,
+            branch: String(body.branch || process.env.GITHUB_BRANCH || 'main')
+          });
+        }
+      }
+
       return json(res, 200, {
         ok: true,
+        success: true,
         composite_tenant_id: compTenantId,
         slot_type: slotType,
-        version: versionAfter
+        version: versionAfter,
+        followup: followupVerification
       });
     }
 
