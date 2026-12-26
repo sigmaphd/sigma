@@ -382,7 +382,7 @@
       </div>
     </section>
 
-    <!-- 2B) DB FOLLOW-UP / COLLAPSE SHEET MODAL -->
+    <!-- 2B) DB FOLLOW-UP / COLLAPSE SHEET MODAL (SERVER-VERIFIED SIGNALS ONLY) -->
     <div id="followupSheetModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950/95 backdrop-blur-sm">
       <div class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/95 px-4 py-3 sm:px-6">
         <div class="flex flex-wrap items-center gap-2">
@@ -392,6 +392,7 @@
         </div>
         <div class="flex items-center gap-2">
           <select id="followupTenantFilter" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-emerald-300 mono"></select>
+          <button id="verifyAllRepoBtn" type="button" class="rounded-lg bg-sky-400 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-300">Verify Repo</button>
           <button id="syncFollowupDbBtn" type="button" class="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400">Sync DB</button>
           <button id="closeFollowupSheetBtn" type="button" aria-label="Close" class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-lg text-slate-200 hover:bg-slate-800 hover:text-white">×</button>
         </div>
@@ -399,9 +400,9 @@
 
       <div class="mx-auto max-w-6xl p-4 sm:p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 px-4 py-3 text-xs">
-          <div class="flex items-center gap-3">
-            <span class="inline-flex items-center gap-1.5 text-emerald-300"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>GREEN = HTML + JS + Proxy Injected</span>
-            <span class="inline-flex items-center gap-1.5 text-rose-300"><span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>RED = Pending / Missing Slot</span>
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-1.5 text-emerald-300"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>GREEN = Server/Repo Verified (H✓ + J✓ + P✓)</span>
+            <span class="inline-flex items-center gap-1.5 text-rose-300"><span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>RED = Pending / Unverified Slot</span>
           </div>
           <button id="toggleCollapseSheetBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700">Collapse All</button>
         </div>
@@ -548,7 +549,7 @@
   </main>
 
   <script>
-    const STORAGE_KEY = 'sigmaphd_saas_store_v2';
+    const STORAGE_KEY = 'sigmaphd_saas_store_v3';
     const API_ENDPOINT = '/api/admin-proxy';
 
     const DEFAULT_FOLLOWUP_ITEMS = [
@@ -773,10 +774,17 @@
       return followupsByTenant[tid];
     }
 
-    function recomputeFollowupSignal(item) {
-      const ok = Boolean(item.html_injected && item.js_injected && item.proxy_injected && item.modal_id && item.proxy_action);
-      item.signal_status = ok ? 'GREEN' : 'RED';
-      return item.signal_status;
+    function applyServerFollowupRow(tenantId, row) {
+      if (!row?.followup_code) return null;
+      const items = getFollowupsForTenant(tenantId);
+      const target = items.find((x) => x.followup_code === row.followup_code);
+      if (!target) return null;
+      target.html_injected = Boolean(row.html_injected);
+      target.js_injected = Boolean(row.js_injected);
+      target.proxy_injected = Boolean(row.proxy_injected);
+      target.signal_status = row.signal_status === 'GREEN' ? 'GREEN' : 'RED';
+      target.repo_verified_at = row.repo_verified_at || null;
+      return target;
     }
 
     // Hamburger menu
@@ -1095,42 +1103,51 @@
       showToast('Store reset.');
     });
 
-    // DB Follow-up Sheet Modal
+    // DB Follow-up Sheet Modal (Server-Verified Only)
     async function syncFollowupsFromDb(tenantId) {
       const tid = String(tenantId || '101');
       const remote = await callAdminProxy({ action: 'list_followup_dropdown', tenant_id: tid });
       if (remote.ok && Array.isArray(remote.data?.items) && remote.data.items.length) {
-        followupsByTenant[tid] = remote.data.items.map((row) => {
-          const item = {
-            tenant_id: tid,
-            followup_code: String(row.followup_code || ''),
-            frontend_name: String(row.frontend_name || ''),
-            modal_id: String(row.modal_id || row.target_id || ''),
-            proxy_action: String(row.proxy_action || ''),
-            html_injected: Boolean(row.html_injected),
-            js_injected: Boolean(row.js_injected),
-            proxy_injected: Boolean(row.proxy_injected),
-            html_content: row.html_content || '',
-            js_content: row.js_content || '',
-            proxy_content: row.proxy_config || {},
-            signal_status: 'RED'
-          };
-          recomputeFollowupSignal(item);
-          return item;
-        });
+        followupsByTenant[tid] = remote.data.items.map((row) => ({
+          tenant_id: tid,
+          followup_code: String(row.followup_code || ''),
+          frontend_name: String(row.frontend_name || ''),
+          modal_id: String(row.modal_id || row.target_id || ''),
+          proxy_action: String(row.proxy_action || ''),
+          html_injected: Boolean(row.html_injected),
+          js_injected: Boolean(row.js_injected),
+          proxy_injected: Boolean(row.proxy_injected),
+          signal_status: row.signal_status === 'GREEN' ? 'GREEN' : 'RED',
+          repo_verified_at: row.repo_verified_at || null
+        }));
         persistLocal();
       }
       return getFollowupsForTenant(tid);
     }
 
+    async function verifyRepoFollowups(tenantId, followupCodes = []) {
+      const tid = String(tenantId || '101');
+      const payload = { action: 'verify_repo_slots', tenant_id: tid };
+      if (followupCodes.length) payload.followup_codes = followupCodes;
+      const remote = await callAdminProxy(payload);
+      if (remote.ok && Array.isArray(remote.data?.results)) {
+        remote.data.results.forEach((res) => {
+          if (res?.row) applyServerFollowupRow(tid, res.row);
+        });
+        persistLocal();
+        return true;
+      }
+      return false;
+    }
+
     function renderFollowupSheet() {
       const tid = $('followupTenantFilter').value || tenants[0]?.tenant_id || '101';
       const items = getFollowupsForTenant(tid);
-      const greenCount = items.filter((it) => recomputeFollowupSignal(it) === 'GREEN').length;
+      const greenCount = items.filter((it) => it.signal_status === 'GREEN').length;
       $('followupSignalSummary').textContent = `${greenCount}/${items.length} GREEN`;
 
       $('followupSheetBody').innerHTML = items.map((it) => {
-        const isGreen = recomputeFollowupSignal(it) === 'GREEN';
+        const isGreen = it.signal_status === 'GREEN';
         const badgeClass = isGreen
           ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
           : 'bg-rose-500/15 text-rose-300 border-rose-500/40';
@@ -1145,7 +1162,7 @@
             <td class="px-3 py-3 text-slate-300 mono">${slotsText}</td>
             <td class="px-3 py-3 text-right space-x-1.5 whitespace-nowrap">
               <button type="button" data-fu-load="${escapeHtml(it.followup_code)}" class="rounded-md bg-indigo-500/20 border border-indigo-500/40 px-2.5 py-1 text-[11px] font-semibold text-indigo-200 hover:bg-indigo-500/30">Load to Inject</button>
-              <button type="button" data-fu-done="${escapeHtml(it.followup_code)}" class="rounded-md bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/30">Mark GREEN</button>
+              <button type="button" data-fu-verify="${escapeHtml(it.followup_code)}" class="rounded-md bg-sky-500/20 border border-sky-500/40 px-2.5 py-1 text-[11px] font-semibold text-sky-200 hover:bg-sky-500/30">Verify Repo</button>
             </td>
           </tr>`;
       }).join('');
@@ -1163,6 +1180,13 @@
     $('followupTenantFilter').addEventListener('change', async (e) => {
       await syncFollowupsFromDb(e.target.value);
       renderFollowupSheet();
+    });
+
+    $('verifyAllRepoBtn').addEventListener('click', async () => {
+      const tid = $('followupTenantFilter').value;
+      const ok = await verifyRepoFollowups(tid);
+      renderFollowupSheet();
+      showToast(ok ? `Repo verification completed for tenant ${tid}.` : 'Could not verify repo via proxy.', ok ? 'success' : 'warn');
     });
 
     $('syncFollowupDbBtn').addEventListener('click', async () => {
@@ -1184,7 +1208,7 @@
       const tid = $('followupTenantFilter').value;
       const items = getFollowupsForTenant(tid);
       const loadBtn = e.target.closest('button[data-fu-load]');
-      const doneBtn = e.target.closest('button[data-fu-done]');
+      const verifyBtn = e.target.closest('button[data-fu-verify]');
 
       if (loadBtn) {
         const code = loadBtn.dataset.fuLoad;
@@ -1196,26 +1220,11 @@
         return;
       }
 
-      if (doneBtn) {
-        const code = doneBtn.dataset.fuDone;
-        const item = items.find((x) => x.followup_code === code);
-        if (!item) return;
-        item.html_injected = true;
-        item.js_injected = true;
-        item.proxy_injected = true;
-        recomputeFollowupSignal(item);
-        persistLocal();
-        await callAdminProxy({
-          action: 'inject_followup_slot',
-          tenant_id: tid,
-          followup_code: item.followup_code,
-          modal_id: item.modal_id,
-          html_injected: true,
-          js_injected: true,
-          proxy_injected: true
-        });
+      if (verifyBtn) {
+        const code = verifyBtn.dataset.fuVerify;
+        const ok = await verifyRepoFollowups(tid, [code]);
         renderFollowupSheet();
-        showToast(`${code} marked GREEN.`);
+        showToast(ok ? `Verified ${code} against repo/DB.` : `Verification failed for ${code}.`, ok ? 'success' : 'warn');
       }
     });
 
@@ -1227,8 +1236,7 @@
         boxId: 'htmlInjectBox',
         metaId: 'htmlInjectMeta',
         label: 'HTML',
-        ext: '.html',
-        flag: 'html_injected'
+        ext: '.html'
       },
       script_js: {
         selectId: 'jsTargetSelect',
@@ -1236,8 +1244,7 @@
         boxId: 'jsInjectBox',
         metaId: 'jsInjectMeta',
         label: 'script.js',
-        ext: '.script.js',
-        flag: 'js_injected'
+        ext: '.script.js'
       },
       proxy_config: {
         selectId: 'proxyTargetSelect',
@@ -1245,8 +1252,7 @@
         boxId: 'proxyInjectBox',
         metaId: 'proxyInjectMeta',
         label: 'Proxy',
-        ext: '.proxy_config.json',
-        flag: 'proxy_injected'
+        ext: '.proxy_config.json'
       }
     };
 
@@ -1278,7 +1284,7 @@
       const cfg = SLOT_CONFIG[slotType];
       const items = getFollowupsForTenant(tenant.tenant_id);
       const activeItem = items.find((x) => (x.modal_id || x.followup_code) === modalId);
-      const sig = activeItem ? recomputeFollowupSignal(activeItem) : 'RED';
+      const sig = activeItem?.signal_status === 'GREEN' ? 'GREEN' : 'RED';
 
       $('codeModalTitle').textContent = `Inject — ${tenant.tenant_id}`;
       $('codeModalBadge').textContent = `${tenant.composite_tenant_id} · ${cfg.label}${modalId ? ` · ${modalId}` : ''}`;
@@ -1298,20 +1304,16 @@
       const chosenModalId = preferredModalId || modalSel.value || items[0]?.modal_id || items[0]?.followup_code || '';
       modalSel.value = chosenModalId;
 
-      const item = items.find((x) => (x.modal_id || x.followup_code) === chosenModalId);
       $(cfg.selectId).value = String(idx);
       $(cfg.metaId).textContent = `${tenant.tenant_id}${cfg.ext}${chosenModalId ? `#${chosenModalId}` : ''}`;
 
       if (slotType === 'html') {
         const htmlMap = tenant.html_files || {};
-        $(cfg.boxId).value = item?.html_content || htmlMap[`${tenant.tenant_id}.html`] || htmlMap['index.html'] || '';
+        $(cfg.boxId).value = htmlMap[`${tenant.tenant_id}.html`] || htmlMap['index.html'] || '';
       } else if (slotType === 'script_js') {
-        $(cfg.boxId).value = item?.js_content || tenant.script_js || '';
+        $(cfg.boxId).value = tenant.script_js || '';
       } else if (slotType === 'proxy_config') {
-        const proxyObj = (item?.proxy_content && Object.keys(item.proxy_content).length)
-          ? item.proxy_content
-          : (tenant.proxy_config || {});
-        $(cfg.boxId).value = JSON.stringify(proxyObj, null, 2);
+        $(cfg.boxId).value = JSON.stringify(tenant.proxy_config || {}, null, 2);
       }
 
       if (updateHeader) {
@@ -1338,19 +1340,28 @@
 
     $('openInjectModalBtn').addEventListener('click', () => openInjectModalWithSelection(0, ''));
 
-    $('htmlTargetSelect').addEventListener('change', (e) => {
+    $('htmlTargetSelect').addEventListener('change', async (e) => {
       const t = getTenantByIndex(e.target.value);
-      if (t) populateModalDropdowns(t.tenant_id);
+      if (t) {
+        await syncFollowupsFromDb(t.tenant_id);
+        populateModalDropdowns(t.tenant_id);
+      }
       syncInjectSlot('html', e.target.value, true);
     });
-    $('jsTargetSelect').addEventListener('change', (e) => {
+    $('jsTargetSelect').addEventListener('change', async (e) => {
       const t = getTenantByIndex(e.target.value);
-      if (t) populateModalDropdowns(t.tenant_id);
+      if (t) {
+        await syncFollowupsFromDb(t.tenant_id);
+        populateModalDropdowns(t.tenant_id);
+      }
       syncInjectSlot('script_js', e.target.value, true);
     });
-    $('proxyTargetSelect').addEventListener('change', (e) => {
+    $('proxyTargetSelect').addEventListener('change', async (e) => {
       const t = getTenantByIndex(e.target.value);
-      if (t) populateModalDropdowns(t.tenant_id);
+      if (t) {
+        await syncFollowupsFromDb(t.tenant_id);
+        populateModalDropdowns(t.tenant_id);
+      }
       syncInjectSlot('proxy_config', e.target.value, true);
     });
 
@@ -1363,28 +1374,10 @@
     async function commitSlotInjection(slotType, tenant, modalId, slotKey, payload) {
       if (!tenant) return;
       tenant.version = (tenant.version || 1) + 1;
-
       const items = getFollowupsForTenant(tenant.tenant_id);
       const item = items.find((x) => (x.modal_id || x.followup_code) === modalId);
-      if (item) {
-        if (slotType === 'html') {
-          item.html_content = String(payload?.[slotKey] ?? '');
-          item.html_injected = true;
-        } else if (slotType === 'script_js') {
-          item.js_content = String(payload ?? '');
-          item.js_injected = true;
-        } else if (slotType === 'proxy_config') {
-          item.proxy_content = payload || {};
-          item.proxy_injected = true;
-        }
-        recomputeFollowupSignal(item);
-      }
 
-      persistLocal();
-      populateModalDropdowns(tenant.tenant_id, modalId);
-      syncInjectHeader(slotType, tenant, modalId);
-
-      await callAdminProxy({
+      const remote = await callAdminProxy({
         action: 'inject_bundle',
         tenant_id: tenant.tenant_id,
         composite_tenant_id: tenant.composite_tenant_id,
@@ -1395,6 +1388,15 @@
         payload,
         version_after: tenant.version
       });
+
+      if (remote.ok && remote.data?.followup?.row) {
+        applyServerFollowupRow(tenant.tenant_id, remote.data.followup.row);
+      }
+
+      persistLocal();
+      populateModalDropdowns(tenant.tenant_id, modalId);
+      syncInjectHeader(slotType, tenant, modalId);
+      return remote;
     }
 
     $('htmlInjectBtn').addEventListener('click', async () => {
@@ -1403,8 +1405,8 @@
       const modalId = $('htmlModalSelect').value;
       const slotKey = `${tenant.tenant_id}.html`;
       tenant.html_files = { ...(tenant.html_files || {}), [slotKey]: $('htmlInjectBox').value };
-      await commitSlotInjection('html', tenant, modalId, slotKey, tenant.html_files);
-      showToast(`HTML injected for ${tenant.composite_tenant_id} (${modalId}).`);
+      const remote = await commitSlotInjection('html', tenant, modalId, slotKey, tenant.html_files);
+      showToast(remote.ok ? `HTML injected & verified for ${tenant.composite_tenant_id}.` : 'HTML saved locally (proxy offline).', remote.ok ? 'success' : 'warn');
     });
 
     $('jsInjectBtn').addEventListener('click', async () => {
@@ -1413,8 +1415,8 @@
       const modalId = $('jsModalSelect').value;
       const slotKey = `${tenant.tenant_id}.script.js`;
       tenant.script_js = $('jsInjectBox').value;
-      await commitSlotInjection('script_js', tenant, modalId, slotKey, tenant.script_js);
-      showToast(`script.js injected for ${tenant.composite_tenant_id} (${modalId}).`);
+      const remote = await commitSlotInjection('script_js', tenant, modalId, slotKey, tenant.script_js);
+      showToast(remote.ok ? `script.js injected & verified for ${tenant.composite_tenant_id}.` : 'script.js saved locally (proxy offline).', remote.ok ? 'success' : 'warn');
     });
 
     $('proxyInjectBtn').addEventListener('click', async () => {
@@ -1425,8 +1427,8 @@
         const parsed = JSON.parse($('proxyInjectBox').value || '{}');
         const slotKey = `${tenant.tenant_id}.proxy_config.json`;
         tenant.proxy_config = parsed;
-        await commitSlotInjection('proxy_config', tenant, modalId, slotKey, tenant.proxy_config);
-        showToast(`Proxy config injected for ${tenant.composite_tenant_id} (${modalId}).`);
+        const remote = await commitSlotInjection('proxy_config', tenant, modalId, slotKey, tenant.proxy_config);
+        showToast(remote.ok ? `Proxy config injected & verified for ${tenant.composite_tenant_id}.` : 'Proxy config saved locally (proxy offline).', remote.ok ? 'success' : 'warn');
       } catch (_) {
         showToast('Invalid JSON.', 'error');
       }
