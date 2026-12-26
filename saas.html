@@ -100,7 +100,7 @@
       <button id="toastClose" type="button" class="text-xs opacity-75 hover:opacity-100">×</button>
     </div>
 
-    <!-- 0) GORGEOUS SINGLE FRONT PAGE (HIDDEN AFTER LOGIN) -->
+    <!-- 0) LANDING FRONT PAGE -->
     <div id="landingFrontPage">
       <section id="home" class="relative overflow-hidden rounded-3xl border border-slate-800/90 bg-gradient-to-br from-slate-900 via-[#0d182d] to-emerald-950/40 p-8 sm:p-14 shadow-2xl">
         <div class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/15 blur-3xl"></div>
@@ -117,7 +117,7 @@
           </h1>
 
           <p class="text-sm leading-relaxed text-slate-300 sm:text-base max-w-2xl">
-            Every tenant runs inside its own <code class="text-emerald-300">composite_tenant_id</code> boundary with controlled HTML, <code class="text-sky-300">script.js</code>, and proxy rules. Open the <span class="text-white font-medium">☰</span> menu to explore modals or sign in.
+            Every tenant runs inside its own <code class="text-emerald-300">tenant_id</code> / <code class="text-sky-300">composite_tenant_id</code> boundary with controlled HTML, <code class="text-sky-300">script.js</code>, and proxy rules. Open the <span class="text-white font-medium">☰</span> menu to explore modals or sign in.
           </p>
 
           <div class="flex flex-wrap items-center gap-3 pt-2">
@@ -348,9 +348,12 @@
       <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-lg">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-base font-semibold text-white">Tenants</h2>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <button id="newTenantBtn" type="button" class="rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 transition">
               + New Tenant
+            </button>
+            <button id="openFollowupSheetBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-700 transition">
+              Follow-up Sheet
             </button>
             <button id="openInjectModalBtn" type="button" class="rounded-lg bg-indigo-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-400 transition">
               Inject
@@ -378,6 +381,49 @@
         </div>
       </div>
     </section>
+
+    <!-- 2B) DB FOLLOW-UP / COLLAPSE SHEET MODAL -->
+    <div id="followupSheetModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950/95 backdrop-blur-sm">
+      <div class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/95 px-4 py-3 sm:px-6">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-base font-semibold text-white">DB Follow-up Sheet</h2>
+          <span class="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-emerald-300 mono">tenant_inject_followup_sheet</span>
+          <span id="followupSignalSummary" class="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-slate-300 mono">0/0 GREEN</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="followupTenantFilter" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-emerald-300 mono"></select>
+          <button id="syncFollowupDbBtn" type="button" class="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400">Sync DB</button>
+          <button id="closeFollowupSheetBtn" type="button" aria-label="Close" class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-lg text-slate-200 hover:bg-slate-800 hover:text-white">×</button>
+        </div>
+      </div>
+
+      <div class="mx-auto max-w-6xl p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 px-4 py-3 text-xs">
+          <div class="flex items-center gap-3">
+            <span class="inline-flex items-center gap-1.5 text-emerald-300"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>GREEN = HTML + JS + Proxy Injected</span>
+            <span class="inline-flex items-center gap-1.5 text-rose-300"><span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>RED = Pending / Missing Slot</span>
+          </div>
+          <button id="toggleCollapseSheetBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700">Collapse All</button>
+        </div>
+
+        <div id="followupSheetContainer" class="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/90">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-950/90 text-[11px] uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="px-3 py-3">Signal</th>
+                <th class="px-3 py-3">Follow-up ID</th>
+                <th class="px-3 py-3">Frontend Table / Name</th>
+                <th class="px-3 py-3">modal_id</th>
+                <th class="px-3 py-3">Proxy Action</th>
+                <th class="px-3 py-3">Slots (H/J/P)</th>
+                <th class="px-3 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="followupSheetBody" class="divide-y divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
 
     <!-- 3) TENANT MODAL -->
     <div id="tenantModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950">
@@ -429,13 +475,14 @@
       </div>
     </div>
 
-    <!-- 4) 3-BOX INJECT MODAL (INDEPENDENT PER SLOT) -->
+    <!-- 4) 3-BOX INJECT MODAL (TENANT + MODAL_ID DROPDOWNS PER SLOT) -->
     <div id="codeModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950">
       <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-800 bg-slate-950/95 px-4 py-3 backdrop-blur sm:px-6">
         <div class="flex flex-wrap items-center gap-2">
           <h2 id="codeModalTitle" class="text-base font-semibold text-white">Tenant Inject</h2>
           <span id="codeModalBadge" class="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-emerald-300 mono"></span>
           <span id="codeModalVersion" class="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-slate-300 mono">v1</span>
+          <span id="codeModalSignal" class="rounded-md px-2 py-0.5 text-xs font-semibold mono bg-rose-500/15 text-rose-300">RED</span>
         </div>
         <button id="closeCodeModalBtn" type="button" aria-label="Close" class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-lg text-slate-200 hover:bg-slate-800 hover:text-white">
           ×
@@ -447,14 +494,16 @@
         <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <h3 class="text-sm font-semibold text-white">HTML Inject</h3>
-            <div class="flex items-center gap-2">
-              <label for="htmlTargetSelect" class="text-xs text-slate-400">composite_tenant_id</label>
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="htmlTargetSelect" class="text-xs text-slate-400">tenant</label>
               <select id="htmlTargetSelect" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-emerald-300 mono"></select>
+              <label for="htmlModalSelect" class="text-xs text-slate-400">modal_id</label>
+              <select id="htmlModalSelect" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-emerald-200 mono"></select>
             </div>
           </div>
           <textarea id="htmlInjectBox" rows="5" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-emerald-200 mono"></textarea>
           <div class="flex items-center justify-between gap-2">
-            <span id="htmlInjectMeta" class="text-xs text-slate-400 mono">index.html</span>
+            <span id="htmlInjectMeta" class="text-xs text-slate-400 mono">101.html</span>
             <button id="htmlInjectBtn" type="button" class="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400">Inject</button>
           </div>
         </div>
@@ -463,14 +512,16 @@
         <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <h3 class="text-sm font-semibold text-white">script.js Inject</h3>
-            <div class="flex items-center gap-2">
-              <label for="jsTargetSelect" class="text-xs text-slate-400">composite_tenant_id</label>
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="jsTargetSelect" class="text-xs text-slate-400">tenant</label>
               <select id="jsTargetSelect" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-sky-300 mono"></select>
+              <label for="jsModalSelect" class="text-xs text-slate-400">modal_id</label>
+              <select id="jsModalSelect" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-sky-200 mono"></select>
             </div>
           </div>
           <textarea id="jsInjectBox" rows="5" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-sky-200 mono"></textarea>
           <div class="flex items-center justify-between gap-2">
-            <span id="jsInjectMeta" class="text-xs text-slate-400 mono">script.js</span>
+            <span id="jsInjectMeta" class="text-xs text-slate-400 mono">101.script.js</span>
             <button id="jsInjectBtn" type="button" class="rounded-lg bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-300">Inject</button>
           </div>
         </div>
@@ -479,14 +530,16 @@
         <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <h3 class="text-sm font-semibold text-white">Proxy Inject</h3>
-            <div class="flex items-center gap-2">
-              <label for="proxyTargetSelect" class="text-xs text-slate-400">composite_tenant_id</label>
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="proxyTargetSelect" class="text-xs text-slate-400">tenant</label>
               <select id="proxyTargetSelect" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-amber-300 mono"></select>
+              <label for="proxyModalSelect" class="text-xs text-slate-400">modal_id</label>
+              <select id="proxyModalSelect" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-amber-200 mono"></select>
             </div>
           </div>
           <textarea id="proxyInjectBox" rows="5" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-amber-200 mono"></textarea>
           <div class="flex items-center justify-between gap-2">
-            <span id="proxyInjectMeta" class="text-xs text-slate-400 mono">proxy_config (JSON)</span>
+            <span id="proxyInjectMeta" class="text-xs text-slate-400 mono">101.proxy_config.json</span>
             <button id="proxyInjectBtn" type="button" class="rounded-lg bg-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-300">Inject</button>
           </div>
         </div>
@@ -495,8 +548,22 @@
   </main>
 
   <script>
-    const STORAGE_KEY = 'sigmaphd_saas_store_v1';
+    const STORAGE_KEY = 'sigmaphd_saas_store_v2';
     const API_ENDPOINT = '/api/admin-proxy';
+
+    const DEFAULT_FOLLOWUP_ITEMS = [
+      { followup_code: 'TBL_MONTHLY_SUMMARY', frontend_name: 'Monthly Summary Table', modal_id: 'tbl_monthly_summary', proxy_action: 'delete_monthly_summary', html_injected: false, js_injected: false, proxy_injected: false, signal_status: 'RED' },
+      { followup_code: 'TBL_LEDGER_EXPENSES', frontend_name: 'Ledger & Daily Expenses View', modal_id: 'tbl_ledger_expenses', proxy_action: 'fetch_ledger', html_injected: false, js_injected: false, proxy_injected: false, signal_status: 'RED' },
+      { followup_code: 'MDL_BUY_LICENSE', frontend_name: 'Landing Buy New ID', modal_id: 'buyLicenseLandingModal', proxy_action: 'register_new_license', html_injected: false, js_injected: false, proxy_injected: false, signal_status: 'RED' },
+      { followup_code: 'MDL_EMAIL_OTP', frontend_name: 'Account Profile Bar', modal_id: 'emailChangeModal', proxy_action: 'request_email_otp', html_injected: false, js_injected: false, proxy_injected: false, signal_status: 'RED' },
+      { followup_code: 'MDL_EXTEND_VALIDITY', frontend_name: 'Validity Countdown (+)', modal_id: 'buyValidityModal', proxy_action: 'submit_payment_sms', html_injected: false, js_injected: false, proxy_injected: false, signal_status: 'RED' },
+      { followup_code: 'MDL_BUY_LOT', frontend_name: 'Lot Inventory Summary', modal_id: 'buyLotModal', proxy_action: 'submit_payment_sms', html_injected: false, js_injected: false, proxy_injected: false, signal_status: 'RED' },
+      { followup_code: 'MDL_SELL_ID', frontend_name: 'Lot Inventory Summary', modal_id: 'sellLicenseModal', proxy_action: 'sell_license_from_lot', html_injected: false, js_injected: false, proxy_injected: false, signal_status: 'RED' },
+      { followup_code: 'MDL_TRANSFER', frontend_name: 'Wallet Balance Bar', modal_id: 'balanceTransferModal', proxy_action: 'transfer_balance', html_injected: false, js_injected: false, proxy_injected: false, signal_status: 'RED' },
+      { followup_code: 'MDL_PASSWORD', frontend_name: 'Security Bar', modal_id: 'userPassModal', proxy_action: 'user_password_change', html_injected: false, js_injected: false, proxy_injected: false, signal_status: 'RED' },
+      { followup_code: 'MDL_CHAT', frontend_name: 'Nav Tab: My Chat', modal_id: 'myChatModal', proxy_action: 'send_chat', html_injected: false, js_injected: false, proxy_injected: false, signal_status: 'RED' },
+      { followup_code: 'MDL_CASH_MEMO', frontend_name: 'Memo Cart Table', modal_id: 'cashMemoModal', proxy_action: 'save_cash_memo', html_injected: false, js_injected: false, proxy_injected: false, signal_status: 'RED' }
+    ];
 
     const DEFAULT_TENANTS = [
       {
@@ -550,6 +617,16 @@
       return JSON.parse(JSON.stringify(DEFAULT_TENANTS));
     }
 
+    function cloneDefaultFollowups(tenantId = '101') {
+      return DEFAULT_FOLLOWUP_ITEMS.map((item) => ({
+        ...item,
+        tenant_id: String(tenantId),
+        html_content: '',
+        js_content: '',
+        proxy_content: {}
+      }));
+    }
+
     function normalizeTenantRecord(t) {
       const tid = String(t.tenant_id ?? t.company_id ?? '');
       const comp = String(t.composite_tenant_id ?? t.composite_company_id ?? `${tid}:cmp`);
@@ -564,23 +641,45 @@
     function loadStore() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { tenants: cloneDefaultTenants(), requireOtp: false, sessionToken: '' };
+        if (!raw) {
+          return {
+            tenants: cloneDefaultTenants(),
+            followupsByTenant: { '101': cloneDefaultFollowups('101'), '102': cloneDefaultFollowups('102'), '103': cloneDefaultFollowups('103') },
+            requireOtp: false,
+            sessionToken: ''
+          };
+        }
         const parsed = JSON.parse(raw);
         const list = Array.isArray(parsed.tenants) && parsed.tenants.length
           ? parsed.tenants.map(normalizeTenantRecord)
           : cloneDefaultTenants();
+        const followupsByTenant = parsed.followupsByTenant && typeof parsed.followupsByTenant === 'object'
+          ? parsed.followupsByTenant
+          : {};
+        list.forEach((t) => {
+          if (!Array.isArray(followupsByTenant[t.tenant_id]) || !followupsByTenant[t.tenant_id].length) {
+            followupsByTenant[t.tenant_id] = cloneDefaultFollowups(t.tenant_id);
+          }
+        });
         return {
           tenants: list,
+          followupsByTenant,
           requireOtp: Boolean(parsed.requireOtp),
           sessionToken: String(parsed.sessionToken || '')
         };
       } catch (_) {
-        return { tenants: cloneDefaultTenants(), requireOtp: false, sessionToken: '' };
+        return {
+          tenants: cloneDefaultTenants(),
+          followupsByTenant: { '101': cloneDefaultFollowups('101') },
+          requireOtp: false,
+          sessionToken: ''
+        };
       }
     }
 
     const store = loadStore();
     let tenants = store.tenants;
+    let followupsByTenant = store.followupsByTenant;
     let authState = {
       loggedIn: false,
       email: '',
@@ -591,12 +690,14 @@
     };
     let resetPendingOtp = '';
     let lastGeneratedPassword = '';
+    let sheetCollapsed = false;
     const $ = (id) => document.getElementById(id);
 
     function persistLocal() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           tenants,
+          followupsByTenant,
           requireOtp: authState.requireOtp,
           sessionToken: authState.sessionToken
         }));
@@ -662,6 +763,20 @@
         $('backendModeBadge').textContent = 'local';
         return { ok: false, offline: true };
       }
+    }
+
+    function getFollowupsForTenant(tenantId) {
+      const tid = String(tenantId || '101');
+      if (!Array.isArray(followupsByTenant[tid]) || !followupsByTenant[tid].length) {
+        followupsByTenant[tid] = cloneDefaultFollowups(tid);
+      }
+      return followupsByTenant[tid];
+    }
+
+    function recomputeFollowupSignal(item) {
+      const ok = Boolean(item.html_injected && item.js_injected && item.proxy_injected && item.modal_id && item.proxy_action);
+      item.signal_status = ok ? 'GREEN' : 'RED';
+      return item.signal_status;
     }
 
     // Hamburger menu
@@ -960,6 +1075,7 @@
         proxy_config: existing ? existing.proxy_config : {}
       };
       if (idx >= 0) tenants[idx] = rec; else tenants.push(rec);
+      getFollowupsForTenant(tid);
       persistLocal();
       await callAdminProxy({ action: 'upsert_tenant', tenant: rec });
       renderTenantTable();
@@ -969,33 +1085,168 @@
 
     $('resetStoreBtn').addEventListener('click', () => {
       tenants = cloneDefaultTenants();
+      followupsByTenant = {
+        '101': cloneDefaultFollowups('101'),
+        '102': cloneDefaultFollowups('102'),
+        '103': cloneDefaultFollowups('103')
+      };
       persistLocal();
       renderTenantTable();
       showToast('Store reset.');
     });
 
-    // 4) Independent 3-Box Inject Modal (each slot has its own composite_tenant_id)
+    // DB Follow-up Sheet Modal
+    async function syncFollowupsFromDb(tenantId) {
+      const tid = String(tenantId || '101');
+      const remote = await callAdminProxy({ action: 'list_followup_dropdown', tenant_id: tid });
+      if (remote.ok && Array.isArray(remote.data?.items) && remote.data.items.length) {
+        followupsByTenant[tid] = remote.data.items.map((row) => {
+          const item = {
+            tenant_id: tid,
+            followup_code: String(row.followup_code || ''),
+            frontend_name: String(row.frontend_name || ''),
+            modal_id: String(row.modal_id || row.target_id || ''),
+            proxy_action: String(row.proxy_action || ''),
+            html_injected: Boolean(row.html_injected),
+            js_injected: Boolean(row.js_injected),
+            proxy_injected: Boolean(row.proxy_injected),
+            html_content: row.html_content || '',
+            js_content: row.js_content || '',
+            proxy_content: row.proxy_config || {},
+            signal_status: 'RED'
+          };
+          recomputeFollowupSignal(item);
+          return item;
+        });
+        persistLocal();
+      }
+      return getFollowupsForTenant(tid);
+    }
+
+    function renderFollowupSheet() {
+      const tid = $('followupTenantFilter').value || tenants[0]?.tenant_id || '101';
+      const items = getFollowupsForTenant(tid);
+      const greenCount = items.filter((it) => recomputeFollowupSignal(it) === 'GREEN').length;
+      $('followupSignalSummary').textContent = `${greenCount}/${items.length} GREEN`;
+
+      $('followupSheetBody').innerHTML = items.map((it) => {
+        const isGreen = recomputeFollowupSignal(it) === 'GREEN';
+        const badgeClass = isGreen
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+          : 'bg-rose-500/15 text-rose-300 border-rose-500/40';
+        const slotsText = `${it.html_injected ? 'H✓' : 'H✕'} / ${it.js_injected ? 'J✓' : 'J✕'} / ${it.proxy_injected ? 'P✓' : 'P✕'}`;
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="px-3 py-3"><span class="rounded-full border px-2 py-0.5 text-[11px] font-semibold mono ${badgeClass}">${it.signal_status}</span></td>
+            <td class="px-3 py-3 font-medium text-white mono">${escapeHtml(it.followup_code)}</td>
+            <td class="px-3 py-3 text-slate-200">${escapeHtml(it.frontend_name)}</td>
+            <td class="px-3 py-3 text-sky-300 mono">${escapeHtml(it.modal_id || '-')}</td>
+            <td class="px-3 py-3 text-amber-300 mono">${escapeHtml(it.proxy_action)}</td>
+            <td class="px-3 py-3 text-slate-300 mono">${slotsText}</td>
+            <td class="px-3 py-3 text-right space-x-1.5 whitespace-nowrap">
+              <button type="button" data-fu-load="${escapeHtml(it.followup_code)}" class="rounded-md bg-indigo-500/20 border border-indigo-500/40 px-2.5 py-1 text-[11px] font-semibold text-indigo-200 hover:bg-indigo-500/30">Load to Inject</button>
+              <button type="button" data-fu-done="${escapeHtml(it.followup_code)}" class="rounded-md bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/30">Mark GREEN</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    $('openFollowupSheetBtn').addEventListener('click', async () => {
+      $('followupTenantFilter').innerHTML = tenants.map((t) => `<option value="${escapeHtml(t.tenant_id)}">${escapeHtml(t.tenant_id)} · ${escapeHtml(t.composite_tenant_id)}</option>`).join('');
+      const tid = tenants[0]?.tenant_id || '101';
+      $('followupTenantFilter').value = tid;
+      await syncFollowupsFromDb(tid);
+      renderFollowupSheet();
+      $('followupSheetModal').classList.remove('hidden');
+    });
+
+    $('followupTenantFilter').addEventListener('change', async (e) => {
+      await syncFollowupsFromDb(e.target.value);
+      renderFollowupSheet();
+    });
+
+    $('syncFollowupDbBtn').addEventListener('click', async () => {
+      const tid = $('followupTenantFilter').value;
+      await syncFollowupsFromDb(tid);
+      renderFollowupSheet();
+      showToast(`Follow-up sheet synced for tenant ${tid}.`);
+    });
+
+    $('toggleCollapseSheetBtn').addEventListener('click', () => {
+      sheetCollapsed = !sheetCollapsed;
+      $('followupSheetContainer').classList.toggle('hidden', sheetCollapsed);
+      $('toggleCollapseSheetBtn').textContent = sheetCollapsed ? 'Expand All' : 'Collapse All';
+    });
+
+    $('closeFollowupSheetBtn').addEventListener('click', () => $('followupSheetModal').classList.add('hidden'));
+
+    $('followupSheetBody').addEventListener('click', async (e) => {
+      const tid = $('followupTenantFilter').value;
+      const items = getFollowupsForTenant(tid);
+      const loadBtn = e.target.closest('button[data-fu-load]');
+      const doneBtn = e.target.closest('button[data-fu-done]');
+
+      if (loadBtn) {
+        const code = loadBtn.dataset.fuLoad;
+        const item = items.find((x) => x.followup_code === code);
+        if (!item) return;
+        const tIdx = Math.max(0, tenants.findIndex((t) => t.tenant_id === tid));
+        $('followupSheetModal').classList.add('hidden');
+        openInjectModalWithSelection(tIdx, item.modal_id || item.followup_code);
+        return;
+      }
+
+      if (doneBtn) {
+        const code = doneBtn.dataset.fuDone;
+        const item = items.find((x) => x.followup_code === code);
+        if (!item) return;
+        item.html_injected = true;
+        item.js_injected = true;
+        item.proxy_injected = true;
+        recomputeFollowupSignal(item);
+        persistLocal();
+        await callAdminProxy({
+          action: 'inject_followup_slot',
+          tenant_id: tid,
+          followup_code: item.followup_code,
+          modal_id: item.modal_id,
+          html_injected: true,
+          js_injected: true,
+          proxy_injected: true
+        });
+        renderFollowupSheet();
+        showToast(`${code} marked GREEN.`);
+      }
+    });
+
+    // 4) 3-BOX INJECT MODAL (TENANT + MODAL_ID DROPDOWNS PER SLOT)
     const SLOT_CONFIG = {
       html: {
         selectId: 'htmlTargetSelect',
+        modalSelectId: 'htmlModalSelect',
         boxId: 'htmlInjectBox',
         metaId: 'htmlInjectMeta',
         label: 'HTML',
-        ext: '.html'
+        ext: '.html',
+        flag: 'html_injected'
       },
       script_js: {
         selectId: 'jsTargetSelect',
+        modalSelectId: 'jsModalSelect',
         boxId: 'jsInjectBox',
         metaId: 'jsInjectMeta',
         label: 'script.js',
-        ext: '.script.js'
+        ext: '.script.js',
+        flag: 'js_injected'
       },
       proxy_config: {
         selectId: 'proxyTargetSelect',
+        modalSelectId: 'proxyModalSelect',
         boxId: 'proxyInjectBox',
         metaId: 'proxyInjectMeta',
         label: 'Proxy',
-        ext: '.proxy_config.json'
+        ext: '.proxy_config.json',
+        flag: 'proxy_injected'
       }
     };
 
@@ -1005,62 +1256,140 @@
       return tenants[Number(idx)] || null;
     }
 
-    function syncInjectHeader(slotType, tenant) {
+    function populateModalDropdowns(tenantId, selectedModalId = '') {
+      const items = getFollowupsForTenant(tenantId);
+      const opts = items.map((it) => {
+        const val = it.modal_id || it.followup_code;
+        return `<option value="${escapeHtml(val)}" data-code="${escapeHtml(it.followup_code)}">${escapeHtml(val)} (${it.signal_status})</option>`;
+      }).join('');
+
+      Object.values(SLOT_CONFIG).forEach((cfg) => {
+        const sel = $(cfg.modalSelectId);
+        sel.innerHTML = opts;
+        if (selectedModalId && items.some((x) => (x.modal_id || x.followup_code) === selectedModalId)) {
+          sel.value = selectedModalId;
+        }
+      });
+    }
+
+    function syncInjectHeader(slotType, tenant, modalId = '') {
       if (!tenant) return;
       activeInjectSlot = slotType;
       const cfg = SLOT_CONFIG[slotType];
+      const items = getFollowupsForTenant(tenant.tenant_id);
+      const activeItem = items.find((x) => (x.modal_id || x.followup_code) === modalId);
+      const sig = activeItem ? recomputeFollowupSignal(activeItem) : 'RED';
+
       $('codeModalTitle').textContent = `Inject — ${tenant.tenant_id}`;
-      $('codeModalBadge').textContent = `${tenant.composite_tenant_id} · ${cfg.label}`;
+      $('codeModalBadge').textContent = `${tenant.composite_tenant_id} · ${cfg.label}${modalId ? ` · ${modalId}` : ''}`;
       $('codeModalVersion').textContent = `v${tenant.version || 1}`;
+      $('codeModalSignal').textContent = sig;
+      $('codeModalSignal').className = 'rounded-md px-2 py-0.5 text-xs font-semibold mono ' +
+        (sig === 'GREEN' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300');
     }
 
-    function syncInjectSlot(slotType, idx, updateHeader = false) {
+    function syncInjectSlot(slotType, idx, updateHeader = false, preferredModalId = '') {
       const tenant = getTenantByIndex(idx);
       const cfg = SLOT_CONFIG[slotType];
       if (!tenant || !cfg) return;
 
+      const items = getFollowupsForTenant(tenant.tenant_id);
+      const modalSel = $(cfg.modalSelectId);
+      const chosenModalId = preferredModalId || modalSel.value || items[0]?.modal_id || items[0]?.followup_code || '';
+      modalSel.value = chosenModalId;
+
+      const item = items.find((x) => (x.modal_id || x.followup_code) === chosenModalId);
       $(cfg.selectId).value = String(idx);
-      $(cfg.metaId).textContent = `${tenant.tenant_id}${cfg.ext}`;
+      $(cfg.metaId).textContent = `${tenant.tenant_id}${cfg.ext}${chosenModalId ? `#${chosenModalId}` : ''}`;
 
       if (slotType === 'html') {
         const htmlMap = tenant.html_files || {};
-        $(cfg.boxId).value = htmlMap[`${tenant.tenant_id}.html`] ?? htmlMap['index.html'] ?? '';
+        $(cfg.boxId).value = item?.html_content || htmlMap[`${tenant.tenant_id}.html`] || htmlMap['index.html'] || '';
       } else if (slotType === 'script_js') {
-        $(cfg.boxId).value = tenant.script_js || '';
+        $(cfg.boxId).value = item?.js_content || tenant.script_js || '';
       } else if (slotType === 'proxy_config') {
-        $(cfg.boxId).value = JSON.stringify(tenant.proxy_config || {}, null, 2);
+        const proxyObj = (item?.proxy_content && Object.keys(item.proxy_content).length)
+          ? item.proxy_content
+          : (tenant.proxy_config || {});
+        $(cfg.boxId).value = JSON.stringify(proxyObj, null, 2);
       }
 
       if (updateHeader) {
-        syncInjectHeader(slotType, tenant);
+        syncInjectHeader(slotType, tenant, chosenModalId);
       }
     }
 
-    $('openInjectModalBtn').addEventListener('click', () => {
-      const opts = tenants.map((t, i) => `<option value="${i}">${escapeHtml(t.composite_tenant_id)}</option>`).join('');
+    async function openInjectModalWithSelection(idx = 0, modalId = '') {
+      const tenant = getTenantByIndex(idx) || tenants[0];
+      if (!tenant) return;
+      await syncFollowupsFromDb(tenant.tenant_id);
+
+      const opts = tenants.map((t, i) => `<option value="${i}">${escapeHtml(t.tenant_id)} · ${escapeHtml(t.composite_tenant_id)}</option>`).join('');
       Object.values(SLOT_CONFIG).forEach((cfg) => {
         $(cfg.selectId).innerHTML = opts;
       });
-      syncInjectSlot('html', 0, true);
-      syncInjectSlot('script_js', 0, false);
-      syncInjectSlot('proxy_config', 0, false);
+
+      populateModalDropdowns(tenant.tenant_id, modalId);
+      syncInjectSlot('html', idx, true, modalId);
+      syncInjectSlot('script_js', idx, false, modalId);
+      syncInjectSlot('proxy_config', idx, false, modalId);
       $('codeModal').classList.remove('hidden');
+    }
+
+    $('openInjectModalBtn').addEventListener('click', () => openInjectModalWithSelection(0, ''));
+
+    $('htmlTargetSelect').addEventListener('change', (e) => {
+      const t = getTenantByIndex(e.target.value);
+      if (t) populateModalDropdowns(t.tenant_id);
+      syncInjectSlot('html', e.target.value, true);
+    });
+    $('jsTargetSelect').addEventListener('change', (e) => {
+      const t = getTenantByIndex(e.target.value);
+      if (t) populateModalDropdowns(t.tenant_id);
+      syncInjectSlot('script_js', e.target.value, true);
+    });
+    $('proxyTargetSelect').addEventListener('change', (e) => {
+      const t = getTenantByIndex(e.target.value);
+      if (t) populateModalDropdowns(t.tenant_id);
+      syncInjectSlot('proxy_config', e.target.value, true);
     });
 
-    $('htmlTargetSelect').addEventListener('change', (e) => syncInjectSlot('html', e.target.value, true));
-    $('jsTargetSelect').addEventListener('change', (e) => syncInjectSlot('script_js', e.target.value, true));
-    $('proxyTargetSelect').addEventListener('change', (e) => syncInjectSlot('proxy_config', e.target.value, true));
+    $('htmlModalSelect').addEventListener('change', (e) => syncInjectSlot('html', $('htmlTargetSelect').value, true, e.target.value));
+    $('jsModalSelect').addEventListener('change', (e) => syncInjectSlot('script_js', $('jsTargetSelect').value, true, e.target.value));
+    $('proxyModalSelect').addEventListener('change', (e) => syncInjectSlot('proxy_config', $('proxyTargetSelect').value, true, e.target.value));
 
     $('closeCodeModalBtn').addEventListener('click', () => $('codeModal').classList.add('hidden'));
 
-    async function commitSlotInjection(slotType, tenant, slotKey, payload) {
+    async function commitSlotInjection(slotType, tenant, modalId, slotKey, payload) {
       if (!tenant) return;
       tenant.version = (tenant.version || 1) + 1;
+
+      const items = getFollowupsForTenant(tenant.tenant_id);
+      const item = items.find((x) => (x.modal_id || x.followup_code) === modalId);
+      if (item) {
+        if (slotType === 'html') {
+          item.html_content = String(payload?.[slotKey] ?? '');
+          item.html_injected = true;
+        } else if (slotType === 'script_js') {
+          item.js_content = String(payload ?? '');
+          item.js_injected = true;
+        } else if (slotType === 'proxy_config') {
+          item.proxy_content = payload || {};
+          item.proxy_injected = true;
+        }
+        recomputeFollowupSignal(item);
+      }
+
       persistLocal();
-      syncInjectHeader(slotType, tenant);
+      populateModalDropdowns(tenant.tenant_id, modalId);
+      syncInjectHeader(slotType, tenant, modalId);
+
       await callAdminProxy({
         action: 'inject_bundle',
+        tenant_id: tenant.tenant_id,
         composite_tenant_id: tenant.composite_tenant_id,
+        modal_id: modalId,
+        followup_code: item?.followup_code || '',
         slot_type: slotType,
         slot_key: slotKey,
         payload,
@@ -1071,30 +1400,33 @@
     $('htmlInjectBtn').addEventListener('click', async () => {
       const tenant = getTenantByIndex($('htmlTargetSelect').value);
       if (!tenant) return;
+      const modalId = $('htmlModalSelect').value;
       const slotKey = `${tenant.tenant_id}.html`;
       tenant.html_files = { ...(tenant.html_files || {}), [slotKey]: $('htmlInjectBox').value };
-      await commitSlotInjection('html', tenant, slotKey, tenant.html_files);
-      showToast(`HTML injected for ${tenant.composite_tenant_id}.`);
+      await commitSlotInjection('html', tenant, modalId, slotKey, tenant.html_files);
+      showToast(`HTML injected for ${tenant.composite_tenant_id} (${modalId}).`);
     });
 
     $('jsInjectBtn').addEventListener('click', async () => {
       const tenant = getTenantByIndex($('jsTargetSelect').value);
       if (!tenant) return;
+      const modalId = $('jsModalSelect').value;
       const slotKey = `${tenant.tenant_id}.script.js`;
       tenant.script_js = $('jsInjectBox').value;
-      await commitSlotInjection('script_js', tenant, slotKey, tenant.script_js);
-      showToast(`script.js injected for ${tenant.composite_tenant_id}.`);
+      await commitSlotInjection('script_js', tenant, modalId, slotKey, tenant.script_js);
+      showToast(`script.js injected for ${tenant.composite_tenant_id} (${modalId}).`);
     });
 
     $('proxyInjectBtn').addEventListener('click', async () => {
       const tenant = getTenantByIndex($('proxyTargetSelect').value);
       if (!tenant) return;
+      const modalId = $('proxyModalSelect').value;
       try {
         const parsed = JSON.parse($('proxyInjectBox').value || '{}');
         const slotKey = `${tenant.tenant_id}.proxy_config.json`;
         tenant.proxy_config = parsed;
-        await commitSlotInjection('proxy_config', tenant, slotKey, tenant.proxy_config);
-        showToast(`Proxy config injected for ${tenant.composite_tenant_id}.`);
+        await commitSlotInjection('proxy_config', tenant, modalId, slotKey, tenant.proxy_config);
+        showToast(`Proxy config injected for ${tenant.composite_tenant_id} (${modalId}).`);
       } catch (_) {
         showToast('Invalid JSON.', 'error');
       }
